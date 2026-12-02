@@ -65,6 +65,7 @@
     #returns td input[type=number] { width: 58px; padding: 3px 5px; }
     td.search a { font-weight: 600; }
     .blue { color: #6aa9e9; }
+    #returns td.best { background: rgba(200, 164, 90, 0.18); box-shadow: inset 0 0 0 1px var(--accent); }
     h3.lvl { margin: 22px 0 0; font-size: 14px; }
     .neg { color: #e0605a; }
   </style>
@@ -116,6 +117,7 @@
     <b>Net</b> fills in: in green or red, expected minus price. For C, D and Both, the <span class="blue">blue</span> number
     also adds the room's price alone (both prices for Both) (set above; "find" searches a temple with just that room open): it's what this
     temple saves over buying the room alone, drops counted. When green is positive, the room comes free.
+    The best blue figure across both tables is outlined in gold.
     Prices are poe.ninja's (soul cores from the currency exchange, the gem from its gem list); type a price to override one, clear it to go back.
     Typed prices stay in this browser only.
   </p>
@@ -225,6 +227,7 @@ function build() {
   const alone = Object.fromEntries(KEYS.map(k => [k, LAYOUTS[k].length && LAYOUTS[k].every(r => roomAlone[r])
     ? LAYOUTS[k].reduce((t, r) => t + roomAlone[r], 0) : null]));
   for (const r in EXTRA_ROOMS) document.querySelector(".find" + r).href = tradeUrl(0, undefined, [EXTRA_ROOMS[r][1]], false);
+  let top = null;  // [best blue value, Net cells holding it]
   for (const tr of document.querySelectorAll("#returns tbody tr")) {
     const lvl = +tr.closest("table").dataset.level, sum = +tr.dataset.sum, mult = 1 + sum / 100;
     const ev = base[lvl] * mult + flat[lvl];
@@ -237,11 +240,16 @@ function build() {
       const net = input.value === "" ? null : ev - +input.value;
       // blue: what this temple saves over buying the room alone, drops counted
       const vsAlone = net != null && alone[k] != null ? net + alone[k] : null;
+      const cell = tr.querySelector(".net" + k);
+      cell.classList.remove("best");
+      if (vsAlone != null && (!top || vsAlone >= top[0]))
+        top = vsAlone === top?.[0] ? [vsAlone, [...top[1], cell]] : [vsAlone, [cell]];
       tr.querySelector(".net" + k).innerHTML = net == null ? '<span class="dim">–</span>'
         : `<span class="${net > 0 ? "pos" : "neg"}">${signed(net)}</span>` +
           (vsAlone == null ? "" : ` <span class="blue" title="vs buying ${LAYOUTS[k].map(r => EXTRA_ROOMS[r][0]).join(" and ")} alone">${signed(vsAlone)}</span>`);
     }
   }
+  for (const cell of top?.[1] ?? []) cell.classList.add("best");
 }
 
 document.addEventListener("input", build);
