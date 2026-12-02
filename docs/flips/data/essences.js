@@ -1,24 +1,24 @@
 window.ESSENCES = {
  "league": "Covens",
  "slug": "covens",
- "fetched": "2026-11-20 15:25 UTC",
+ "fetched": "2026-12-02 14:54 UTC",
  "source": "poe.ninja",
- "primalChaos": 0.02622,
- "primalVolume": 416228,
- "divineChaos": 214.1,
+ "primalChaos": 0.04756,
+ "primalVolume": 953006,
+ "divineChaos": 169.4,
  "tiers": [
   {
    "tier": "Whispering",
    "essences": [
     {
      "name": "Whispering Essence of Greed",
-     "chaos": 0.5,
-     "volume": 0.2
+     "chaos": null,
+     "volume": 0
     },
     {
      "name": "Whispering Essence of Contempt",
-     "chaos": 0.6667,
-     "volume": 0.3
+     "chaos": 5,
+     "volume": 0.8
     },
     {
      "name": "Whispering Essence of Hatred",
@@ -37,33 +37,33 @@ window.ESSENCES = {
    "essences": [
     {
      "name": "Muttering Essence of Greed",
-     "chaos": 0.8,
-     "volume": 0.7
-    },
-    {
-     "name": "Muttering Essence of Contempt",
-     "chaos": 6,
-     "volume": 4.0
-    },
-    {
-     "name": "Muttering Essence of Hatred",
-     "chaos": 2.71,
-     "volume": 3.2
-    },
-    {
-     "name": "Muttering Essence of Woe",
      "chaos": null,
      "volume": 0
     },
     {
+     "name": "Muttering Essence of Contempt",
+     "chaos": 1,
+     "volume": 0.2
+    },
+    {
+     "name": "Muttering Essence of Hatred",
+     "chaos": 1,
+     "volume": 0.2
+    },
+    {
+     "name": "Muttering Essence of Woe",
+     "chaos": 1,
+     "volume": 0.8
+    },
+    {
      "name": "Muttering Essence of Fear",
-     "chaos": 2.22,
-     "volume": 3.3
+     "chaos": 8,
+     "volume": 2.7
     },
     {
      "name": "Muttering Essence of Anger",
-     "chaos": 0.5,
-     "volume": 0.2
+     "chaos": null,
+     "volume": 0
     },
     {
      "name": "Muttering Essence of Torment",
@@ -72,8 +72,8 @@ window.ESSENCES = {
     },
     {
      "name": "Muttering Essence of Sorrow",
-     "chaos": 2.76,
-     "volume": 7.8
+     "chaos": 0.5,
+     "volume": 0.2
     }
    ]
   },
@@ -87,23 +87,23 @@ window.ESSENCES = {
     },
     {
      "name": "Weeping Essence of Contempt",
-     "chaos": 1,
-     "volume": 0.2
-    },
-    {
-     "name": "Weeping Essence of Hatred",
      "chaos": null,
      "volume": 0
     },
     {
+     "name": "Weeping Essence of Hatred",
+     "chaos": 2.75,
+     "volume": 3.7
+    },
+    {
      "name": "Weeping Essence of Woe",
-     "chaos": 2.71,
-     "volume": 3.2
+     "chaos": 2.5,
+     "volume": 4.2
     },
     {
      "name": "Weeping Essence of Fear",
-     "chaos": 0.5294,
-     "volume": 1.5
+     "chaos": 5,
+     "volume": 1.7
     },
     {
      "name": "Weeping Essence of Anger",
@@ -117,13 +117,13 @@ window.ESSENCES = {
     },
     {
      "name": "Weeping Essence of Sorrow",
-     "chaos": 1,
-     "volume": 0.3
+     "chaos": 3,
+     "volume": 2.0
     },
     {
      "name": "Weeping Essence of Rage",
-     "chaos": 4.58,
-     "volume": 9.2
+     "chaos": null,
+     "volume": 0
     },
     {
      "name": "Weeping Essence of Suffering",
@@ -132,13 +132,13 @@ window.ESSENCES = {
     },
     {
      "name": "Weeping Essence of Wrath",
-     "chaos": 1,
-     "volume": 0.7
+     "chaos": 2,
+     "volume": 3.3
     },
     {
      "name": "Weeping Essence of Doubt",
-     "chaos": 2.27,
-     "volume": 9.8
+     "chaos": null,
+     "volume": 0
     }
    ]
   },
@@ -147,63 +147,63 @@ window.ESSENCES = {
    "essences": [
     {
      "name": "Wailing Essence of Greed",
-     "chaos": 2.38,
-     "volume": 3.2
+     "chaos": null,
+     "volume": 0
     },
     {
      "name": "Wailing Essence of Contempt",
-     "chaos": 1.68,
-     "volume": 16.8
+     "chaos": null,
+     "volume": 0
     },
     {
      "name": "Wailing Essence of Hatred",
-     "chaos": 1.93,
-     "volume": 4.5
+     "chaos": 0.5,
+     "volume": 0.3
     },
     {
      "name": "Wailing Essence of Woe",
-     "chaos": 3.4,
-     "volume": 2.8
+     "chaos": 9,
+     "volume": 7.5
     },
     {
      "name": "Wailing Essence of Fear",
-     "chaos": 9.53,
-     "volume": 27.0
+     "chaos": 2.93,
+     "volume": 6.8
     },
     {
      "name": "Wailing Essence of Anger",
+     "chaos": null,
+     "volume": 0
+    },
+    {
+     "name": "Wailing Essence of Torment",
+     "chaos": null,
+     "volume": 0
+    },
+    {
+     "name": "Wailing Essence of Sorrow",
+     "chaos": null,
+     "volume": 0
+    },
+    {
+     "name": "Wailing Essence of Rage",
      "chaos": 3,
      "volume": 0.5
     },
     {
-     "name": "Wailing Essence of Torment",
-     "chaos": 1,
-     "volume": 1
-    },
-    {
-     "name": "Wailing Essence of Sorrow",
-     "chaos": 2,
-     "volume": 0.3
-    },
-    {
-     "name": "Wailing Essence of Rage",
-     "chaos": 2.5,
-     "volume": 0.8
-    },
-    {
      "name": "Wailing Essence of Suffering",
-     "chaos": 0.9091,
-     "volume": 1.7
+     "chaos": 0.5,
+     "volume": 0.2
     },
     {
      "name": "Wailing Essence of Wrath",
-     "chaos": 3.13,
-     "volume": 12.0
+     "chaos": null,
+     "volume": 0
     },
     {
      "name": "Wailing Essence of Doubt",
-     "chaos": 2.96,
-     "volume": 11.3
+     "chaos": 1.11,
+     "volume": 3.5
     },
     {
      "name": "Wailing Essence of Anguish",
@@ -212,18 +212,18 @@ window.ESSENCES = {
     },
     {
      "name": "Wailing Essence of Loathing",
-     "chaos": 5.42,
-     "volume": 10.8
+     "chaos": null,
+     "volume": 0
     },
     {
      "name": "Wailing Essence of Spite",
-     "chaos": 1.11,
-     "volume": 1.7
+     "chaos": 6,
+     "volume": 1.0
     },
     {
      "name": "Wailing Essence of Zeal",
-     "chaos": 4,
-     "volume": 2.7
+     "chaos": null,
+     "volume": 0
     }
    ]
   },
@@ -232,103 +232,103 @@ window.ESSENCES = {
    "essences": [
     {
      "name": "Screaming Essence of Greed",
-     "chaos": 0.6911,
-     "volume": 590.2
+     "chaos": 0.4911,
+     "volume": 262.7
     },
     {
      "name": "Screaming Essence of Contempt",
-     "chaos": 0.8364,
-     "volume": 806.2
+     "chaos": 0.6124,
+     "volume": 244.3
     },
     {
      "name": "Screaming Essence of Hatred",
-     "chaos": 0.7494,
-     "volume": 659.0
+     "chaos": 0.5566,
+     "volume": 205.7
     },
     {
      "name": "Screaming Essence of Woe",
-     "chaos": 0.6702,
-     "volume": 901.3
+     "chaos": 0.6378,
+     "volume": 245.7
     },
     {
      "name": "Screaming Essence of Fear",
-     "chaos": 0.9398,
-     "volume": 622.0
+     "chaos": 0.6216,
+     "volume": 174.7
     },
     {
      "name": "Screaming Essence of Anger",
-     "chaos": 1.05,
-     "volume": 798.8
+     "chaos": 1.03,
+     "volume": 370.5
     },
     {
      "name": "Screaming Essence of Torment",
-     "chaos": 0.56,
-     "volume": 331.3
+     "chaos": 0.5498,
+     "volume": 282.7
     },
     {
      "name": "Screaming Essence of Sorrow",
-     "chaos": 1.12,
-     "volume": 947.2
+     "chaos": 0.4097,
+     "volume": 139.5
     },
     {
      "name": "Screaming Essence of Rage",
-     "chaos": 0.7486,
-     "volume": 501.8
+     "chaos": 0.8081,
+     "volume": 459.7
     },
     {
      "name": "Screaming Essence of Suffering",
-     "chaos": 0.4345,
-     "volume": 123.3
+     "chaos": 0.2805,
+     "volume": 43.3
     },
     {
      "name": "Screaming Essence of Wrath",
-     "chaos": 0.5995,
-     "volume": 267.2
+     "chaos": 0.4116,
+     "volume": 83.0
     },
     {
      "name": "Screaming Essence of Doubt",
-     "chaos": 0.5491,
-     "volume": 318.0
+     "chaos": 0.6497,
+     "volume": 279.5
     },
     {
      "name": "Screaming Essence of Anguish",
-     "chaos": 0.3292,
-     "volume": 52.8
+     "chaos": 0.5218,
+     "volume": 135.8
     },
     {
      "name": "Screaming Essence of Loathing",
-     "chaos": 0.8551,
-     "volume": 597.2
+     "chaos": 0.3121,
+     "volume": 109.2
     },
     {
      "name": "Screaming Essence of Spite",
-     "chaos": 0.7741,
-     "volume": 410.7
+     "chaos": 0.4219,
+     "volume": 70.7
     },
     {
      "name": "Screaming Essence of Zeal",
-     "chaos": 1.23,
-     "volume": 852.3
+     "chaos": 1.03,
+     "volume": 376.0
     },
     {
      "name": "Screaming Essence of Misery",
-     "chaos": 0.6782,
-     "volume": 268.7
+     "chaos": 0.3589,
+     "volume": 49.2
     },
     {
      "name": "Screaming Essence of Dread",
-     "chaos": 0.4783,
-     "volume": 88.2
+     "chaos": 1.6,
+     "volume": 509.3
     },
     {
      "name": "Screaming Essence of Scorn",
-     "chaos": 1.52,
-     "volume": 1165
+     "chaos": 1.66,
+     "volume": 1134
     },
     {
      "name": "Screaming Essence of Envy",
-     "chaos": 1.67,
-     "volume": 1929
+     "chaos": 1.12,
+     "volume": 333.0
     }
    ]
   },
@@ -337,103 +337,103 @@ window.ESSENCES = {
    "essences": [
     {
      "name": "Shrieking Essence of Greed",
-     "chaos": 1.42,
-     "volume": 2366
+     "chaos": 0.9841,
+     "volume": 527.2
     },
     {
      "name": "Shrieking Essence of Contempt",
-     "chaos": 2.96,
-     "volume": 6930
+     "chaos": 2.8,
+     "volume": 3607
     },
     {
      "name": "Shrieking Essence of Hatred",
-     "chaos": 1.93,
-     "volume": 2851
+     "chaos": 1.63,
+     "volume": 1019
     },
     {
      "name": "Shrieking Essence of Woe",
-     "chaos": 2.3,
-     "volume": 4020
+     "chaos": 2.51,
+     "volume": 2360
     },
     {
      "name": "Shrieking Essence of Fear",
-     "chaos": 1.82,
-     "volume": 3069
+     "chaos": 1.51,
+     "volume": 1304
     },
     {
      "name": "Shrieking Essence of Anger",
-     "chaos": 2.0,
-     "volume": 3369
+     "chaos": 1.39,
+     "volume": 926.2
     },
     {
      "name": "Shrieking Essence of Torment",
-     "chaos": 1.79,
-     "volume": 3035
+     "chaos": 1.38,
+     "volume": 833.3
     },
     {
      "name": "Shrieking Essence of Sorrow",
-     "chaos": 1.91,
-     "volume": 2752
+     "chaos": 1.45,
+     "volume": 1288
     },
     {
      "name": "Shrieking Essence of Rage",
-     "chaos": 2.46,
-     "volume": 6004
+     "chaos": 3.16,
+     "volume": 3938
     },
     {
      "name": "Shrieking Essence of Suffering",
-     "chaos": 1.34,
-     "volume": 1509
+     "chaos": 1.19,
+     "volume": 720.2
     },
     {
      "name": "Shrieking Essence of Wrath",
-     "chaos": 2.0,
-     "volume": 2942
+     "chaos": 1.48,
+     "volume": 907.2
     },
     {
      "name": "Shrieking Essence of Doubt",
-     "chaos": 1.33,
-     "volume": 2353
+     "chaos": 1.11,
+     "volume": 799.7
     },
     {
      "name": "Shrieking Essence of Anguish",
-     "chaos": 1.27,
-     "volume": 1325
+     "chaos": 1.0,
+     "volume": 420.7
     },
     {
      "name": "Shrieking Essence of Loathing",
-     "chaos": 2.08,
-     "volume": 3717
+     "chaos": 1.78,
+     "volume": 1880
     },
     {
      "name": "Shrieking Essence of Spite",
-     "chaos": 2.19,
-     "volume": 3967
+     "chaos": 2.28,
+     "volume": 1369
     },
     {
      "name": "Shrieking Essence of Zeal",
-     "chaos": 3.44,
-     "volume": 7550
+     "chaos": 4.17,
+     "volume": 3774
     },
     {
      "name": "Shrieking Essence of Misery",
-     "chaos": 1.75,
-     "volume": 1876
+     "chaos": 1.19,
+     "volume": 491.5
     },
     {
      "name": "Shrieking Essence of Dread",
-     "chaos": 1.51,
-     "volume": 1662
+     "chaos": 1.06,
+     "volume": 703.3
     },
     {
      "name": "Shrieking Essence of Scorn",
-     "chaos": 5.53,
-     "volume": 9133
+     "chaos": 6.16,
+     "volume": 7629
     },
     {
      "name": "Shrieking Essence of Envy",
-     "chaos": 4.14,
-     "volume": 7011
+     "chaos": 2.95,
+     "volume": 2438
     }
    ]
   },
@@ -442,103 +442,103 @@ window.ESSENCES = {
    "essences": [
     {
      "name": "Deafening Essence of Greed",
-     "chaos": 6.6,
-     "volume": 30607
+     "chaos": 7.82,
+     "volume": 16561
     },
     {
      "name": "Deafening Essence of Contempt",
-     "chaos": 10.3,
-     "volume": 83834
+     "chaos": 14.63,
+     "volume": 76274
     },
     {
      "name": "Deafening Essence of Hatred",
-     "chaos": 6.74,
-     "volume": 30035
+     "chaos": 8.45,
+     "volume": 18248
     },
     {
      "name": "Deafening Essence of Woe",
-     "chaos": 7.48,
-     "volume": 42548
+     "chaos": 12.86,
+     "volume": 55413
     },
     {
      "name": "Deafening Essence of Fear",
-     "chaos": 6.86,
-     "volume": 34084
+     "chaos": 8.5,
+     "volume": 20340
     },
     {
      "name": "Deafening Essence of Anger",
-     "chaos": 6.83,
-     "volume": 36010
+     "chaos": 8.2,
+     "volume": 21794
     },
     {
      "name": "Deafening Essence of Torment",
-     "chaos": 7.11,
-     "volume": 38294
+     "chaos": 8.01,
+     "volume": 21723
     },
     {
      "name": "Deafening Essence of Sorrow",
-     "chaos": 7.31,
-     "volume": 38316
+     "chaos": 8.04,
+     "volume": 19974
     },
     {
      "name": "Deafening Essence of Rage",
-     "chaos": 8.96,
-     "volume": 57939
+     "chaos": 15.68,
+     "volume": 78392
     },
     {
      "name": "Deafening Essence of Suffering",
-     "chaos": 6.61,
-     "volume": 30242
+     "chaos": 7.52,
+     "volume": 15554
     },
     {
      "name": "Deafening Essence of Wrath",
-     "chaos": 6.75,
-     "volume": 31009
+     "chaos": 7.89,
+     "volume": 18940
     },
     {
      "name": "Deafening Essence of Doubt",
-     "chaos": 6.59,
-     "volume": 31752
+     "chaos": 7.49,
+     "volume": 16900
     },
     {
      "name": "Deafening Essence of Anguish",
-     "chaos": 6.63,
-     "volume": 28030
+     "chaos": 7.72,
+     "volume": 14827
     },
     {
      "name": "Deafening Essence of Loathing",
-     "chaos": 7.51,
-     "volume": 39844
+     "chaos": 9.41,
+     "volume": 24418
     },
     {
      "name": "Deafening Essence of Spite",
-     "chaos": 7.98,
-     "volume": 37373
+     "chaos": 10.18,
+     "volume": 29866
     },
     {
      "name": "Deafening Essence of Zeal",
-     "chaos": 9.57,
-     "volume": 59436
+     "chaos": 13.89,
+     "volume": 58180
     },
     {
      "name": "Deafening Essence of Misery",
-     "chaos": 6.88,
-     "volume": 25476
+     "chaos": 7.83,
+     "volume": 13287
     },
     {
      "name": "Deafening Essence of Dread",
-     "chaos": 6.62,
-     "volume": 22820
+     "chaos": 7.5,
+     "volume": 13889
     },
     {
      "name": "Deafening Essence of Scorn",
-     "chaos": 19.37,
-     "volume": 114646
+     "chaos": 26.38,
+     "volume": 120537
     },
     {
      "name": "Deafening Essence of Envy",
-     "chaos": 10.74,
-     "volume": 59112
+     "chaos": 11.11,
+     "volume": 27071
     }
    ]
   },
@@ -547,23 +547,23 @@ window.ESSENCES = {
    "essences": [
     {
      "name": "Essence of Insanity",
-     "chaos": 7.91,
-     "volume": 21778
+     "chaos": 6.3,
+     "volume": 7867
     },
     {
      "name": "Essence of Delirium",
-     "chaos": 8.97,
-     "volume": 26803
+     "chaos": 9.32,
+     "volume": 13152
     },
     {
      "name": "Essence of Horror",
-     "chaos": 12.98,
-     "volume": 58667
+     "chaos": 13.76,
+     "volume": 32350
     },
     {
      "name": "Essence of Hysteria",
-     "chaos": 8.11,
-     "volume": 23060
+     "chaos": 6.83,
+     "volume": 9175
     }
    ]
   }
