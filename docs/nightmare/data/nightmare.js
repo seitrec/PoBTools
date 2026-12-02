@@ -1,11 +1,11 @@
 window.NIGHTMARE = {
  "league": "Covens",
  "slug": "covens",
- "fetched": "2026-11-21 22:45 UTC",
+ "fetched": "2026-12-02 14:53 UTC",
  "source": "poe.ninja",
- "divineChaos": 212.3,
- "mapChaos": 70.0,
- "mapListings": 23943,
+ "divineChaos": 169.4,
+ "mapChaos": 60.0,
+ "mapListings": 35634,
  "areas": [
   {
    "area": "Abomination",
@@ -17,14 +17,14 @@ window.NIGHTMARE = {
     {
      "name": "Awakening Fragment",
      "boss": "Sirus",
-     "chaos": 9.35,
-     "volume": 67681
+     "chaos": 2.42,
+     "volume": 6441
     },
     {
      "name": "Reality Fragment",
      "boss": "Maven",
-     "chaos": 150.5,
-     "volume": 879486
+     "chaos": 179.8,
+     "volume": 903662
     }
    ]
   },
@@ -38,14 +38,14 @@ window.NIGHTMARE = {
     {
      "name": "Cosmic Fragment",
      "boss": "Shaper",
-     "chaos": 153.4,
-     "volume": 120626
+     "chaos": 166.9,
+     "volume": 53565
     },
     {
      "name": "Synthesising Fragment",
      "boss": "Venarius",
-     "chaos": 13.81,
-     "volume": 90672
+     "chaos": 12.13,
+     "volume": 22514
     }
    ]
   },
@@ -59,14 +59,14 @@ window.NIGHTMARE = {
     {
      "name": "Decaying Fragment",
      "boss": "Uber Elder",
-     "chaos": 102.6,
-     "volume": 527770
+     "chaos": 126.7,
+     "volume": 318563
     },
     {
      "name": "Synthesising Fragment",
      "boss": "Venarius",
-     "chaos": 13.81,
-     "volume": 90672
+     "chaos": 12.13,
+     "volume": 22514
     }
    ]
   },
@@ -82,20 +82,20 @@ window.NIGHTMARE = {
     {
      "name": "Lonely Fragment",
      "boss": "Neglect",
-     "chaos": 15.38,
-     "volume": 11896
+     "chaos": 11.69,
+     "volume": 4255
     },
     {
      "name": "Traumatic Fragment",
      "boss": "Fear",
-     "chaos": 14.29,
-     "volume": 9698
+     "chaos": 6.89,
+     "volume": 2409
     },
     {
      "name": "Reverent Fragment",
      "boss": "Dread",
-     "chaos": 138.2,
-     "volume": 139264
+     "chaos": 89.78,
+     "volume": 51457
     }
    ]
   },
@@ -109,14 +109,14 @@ window.NIGHTMARE = {
     {
      "name": "Blazing Fragment",
      "boss": "Exarch",
-     "chaos": 31.33,
-     "volume": 136253
+     "chaos": 60.48,
+     "volume": 117332
     },
     {
      "name": "Devouring Fragment",
      "boss": "Eater",
-     "chaos": 185.3,
-     "volume": 836712
+     "chaos": 211.6,
+     "volume": 580554
     }
    ]
   }
