@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Trade Links</title>
+  <script src="data/soulcores.js"></script>
   <style>
     :root {
       --bg: #0f0f12;
@@ -53,6 +54,9 @@
     tbody tr:last-child td { border-bottom: 0; }
     td input[type=number] { width: 64px; }
     .dim { color: var(--muted); }
+    td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+    .pos { color: #6fbf73; }
+    .neg { color: #e0605a; }
   </style>
 </head>
 <body>
@@ -82,6 +86,23 @@
     Room ids come from the trade site's own stat list (via open-source price checkers); "Royal Forge" and
     "Grand Reactor" are the trade site's Omnitect Forge and Omnitect Reactor Plant.
   </p>
+
+  <h2>Expected soul cores per temple</h2>
+  <div class="sub" id="coreMeta"></div>
+  <div class="controls" id="cores"></div>
+
+  <div class="scroll"><table>
+    <thead><tr><th>Weighted sum</th><th class="r">Drop rate</th><th class="r">Expected (c)</th><th class="r">Expected (div)</th>
+      <th>Trade search</th><th>Cheapest temple (div)</th><th class="r">Profit (div)</th></tr></thead>
+    <tbody id="returns"></tbody>
+  </table></div>
+  <p class="note">
+    Each soul core drops from Atziri at its base chance (editable above); the temple's weighted sum is a % increase,
+    so 100 doubles every chance and 300 makes it ×4. <b>Expected</b> is the chance-weighted value of the soul cores
+    one Atziri kill gives, at exactly that sum (a temple found by the search can have more). Open each row's search,
+    type the cheapest listing in divines, and the profit fills in; typed prices stay in this browser only.
+    Soul core prices are poe.ninja's currency exchange values.
+  </p>
 </main>
 
 <script>
@@ -105,28 +126,66 @@ $("rooms").innerHTML = ROOMS.map(([architect, tiers]) => `<tr><td class="dim">${
   ? `<td><input type="number" data-id="${r[1]}" value="${r[2]}" step="5" min="0"> ${r[0]}</td>`
   : `<td class="dim">Torment Cells (no bonus)</td>`).join("")}</tr>`).join("");
 
-function build() {
-  const inputs = [...document.querySelectorAll("#rooms input")];
-  const weights = inputs.map(i => [i.dataset.id, +i.value || 0]).filter(([, w]) => w > 0);
-  const best = [...document.querySelectorAll("#rooms tr")]
-    .reduce((s, tr) => s + Math.max(0, ...[...tr.querySelectorAll("input")].map(i => +i.value || 0)), 0);
-  $("maxSum").textContent = best;
+// Soul cores: base drop chance (%) per Atziri kill, editable
+const CORE_CHANCE = {
+  "Soul Core of Instability": 3, "Soul Core of Might": 1, "Soul Core of Finesse": 1, "Soul Core of Intellect": 1,
+};
+const SUMS = [0, 100, 200, 300, 400, 500, 600, 700, 800, 900];
+const S = window.SOULCORES;
+const store = {  // typed temple prices, per browser
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
 
+$("coreMeta").innerHTML = `${S.league} · prices from <a href="https://poe.ninja/poe1/economy/${S.slug}/currency">poe.ninja</a>, ` +
+  `${S.fetched} · 1 div = ${S.divineChaos.toFixed(0)}c`;
+$("cores").innerHTML = S.cores.map((c, i) => `<label>${c.name.replace("Soul Core of ", "")} · ${c.chaos.toFixed(0)}c` +
+  `<span class="dim">chance %</span><input type="number" id="chance${i}" value="${CORE_CHANCE[c.name] ?? 0}" step="0.5" min="0"></label>`).join("");
+$("returns").innerHTML = SUMS.map(s => `<tr data-sum="${s}">
+  <td>${s === 0 ? "any (0)" : s + "+"}</td><td class="r drop"></td><td class="r ev"></td><td class="r evd"></td>
+  <td><a class="link" target="_blank" rel="noopener">open</a></td>
+  <td><input type="number" class="price" step="0.5" min="0" value="${store.get("temple" + s) ?? ""}"></td>
+  <td class="r profit"></td></tr>`).join("");
+
+function tradeUrl(minSum) {
+  const weights = [...document.querySelectorAll("#rooms input")]
+    .map(i => [i.dataset.id, +i.value || 0]).filter(([, w]) => w > 0);
+  const stats = [{ type: "and", filters: [{ id: "pseudo.pseudo_temple_apex", value: { option: OPEN } }] }];
+  if (minSum > 0) stats.push({ type: "weight", value: { min: minSum },
+    filters: weights.map(([id, w]) => ({ id: `pseudo.pseudo_temple_${id}`, value: { weight: w } })) });
   const query = {
     query: {
       status: { option: "securable" },  // instant buyout
       type: "Chronicle of Atzoatl",
       filters: { map_filters: { filters: { area_level: { min: +$("areaLevel").value || 0 } } } },
-      stats: [
-        { type: "and", filters: [{ id: "pseudo.pseudo_temple_apex", value: { option: OPEN } }] },
-        { type: "weight", value: { min: +$("min").value || 0 },
-          filters: weights.map(([id, w]) => ({ id: `pseudo.pseudo_temple_${id}`, value: { weight: w } })) },
-      ],
+      stats,
     },
     sort: { price: "asc" },
   };
   const league = encodeURIComponent($("league").value.trim() || "Standard");
-  $("go").href = `https://www.pathofexile.com/trade/search/${league}?q=${encodeURIComponent(JSON.stringify(query))}`;
+  return `https://www.pathofexile.com/trade/search/${league}?q=${encodeURIComponent(JSON.stringify(query))}`;
+}
+
+function build() {
+  const best = [...document.querySelectorAll("#rooms tr")]
+    .reduce((s, tr) => s + Math.max(0, ...[...tr.querySelectorAll("input")].map(i => +i.value || 0)), 0);
+  $("maxSum").textContent = best;
+  $("go").href = tradeUrl(+$("min").value || 0);
+
+  const base = S.cores.reduce((t, c, i) => t + (+$("chance" + i).value || 0) / 100 * c.chaos, 0);
+  const baseChance = S.cores.reduce((t, c, i) => t + (+$("chance" + i).value || 0), 0);
+  for (const tr of document.querySelectorAll("#returns tr")) {
+    const sum = +tr.dataset.sum, mult = 1 + sum / 100, ev = base * mult;
+    tr.querySelector(".drop").textContent = `×${mult.toFixed(1)} · ${(baseChance * mult).toFixed(0)}%`;
+    tr.querySelector(".ev").textContent = ev.toFixed(0);
+    tr.querySelector(".evd").textContent = (ev / S.divineChaos).toFixed(2);
+    tr.querySelector(".link").href = tradeUrl(sum);
+    const input = tr.querySelector(".price"), price = input.value === "" ? null : +input.value;
+    store.set("temple" + sum, input.value);
+    const profit = price == null ? null : ev / S.divineChaos - price;
+    tr.querySelector(".profit").innerHTML = profit == null ? '<span class="dim">–</span>'
+      : `<span class="${profit > 0 ? "pos" : "neg"}">${profit > 0 ? "+" : ""}${profit.toFixed(2)}</span>`;
+  }
 }
 
 document.addEventListener("input", build);
