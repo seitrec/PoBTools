@@ -58,6 +58,7 @@
     .pos { color: #6fbf73; }
     th.grp { text-align: center; color: var(--text); border-left: 1px solid var(--line); }
     td.gs { border-left: 1px solid var(--line); }
+    td.search a { font-weight: 600; margin-right: 6px; }
     .neg { color: #e0605a; }
   </style>
 </head>
@@ -100,8 +101,8 @@
     <thead>
       <tr><th rowspan="2">Weighted sum</th><th rowspan="2" class="r">Chances</th>
         <th colspan="4" class="grp">Area level 83</th><th colspan="4" class="grp">Area level 84</th></tr>
-      <tr><th class="r">Expected</th><th>Search</th><th>Cheapest</th><th class="r">Profit</th>
-        <th class="r">Expected</th><th>Search</th><th>Cheapest</th><th class="r">Profit</th></tr>
+      <tr><th class="r">Expected (c)</th><th>Search</th><th>Cheapest (c)</th><th class="r">Profit (c)</th>
+        <th class="r">Expected (c)</th><th>Search</th><th>Cheapest (c)</th><th class="r">Profit (c)</th></tr>
     </thead>
     <tbody id="returns"></tbody>
   </table></div>
@@ -109,8 +110,10 @@
     Each soul core drops from Atziri at its base chance, which is higher in an area level 84 temple (both editable above);
     the temple's weighted sum is a % increase, so 100 doubles every chance and 300 makes it ×4. Greater Spell Echo only
     drops in level 84 temples, at a flat 8% the rooms don't change. <b>Expected</b> is the
-    value in divines of what one Atziri kill gives, at exactly that sum (a temple found by the search can have more).
-    Each level's search looks for that area level only. Open it, type the cheapest listing in divines, and the profit fills in.
+    value in chaos of what one Atziri kill gives, at exactly that sum (a temple found by the search can have more).
+    Each level's searches look for that area level only: <b>A</b> needs just the open Apex, <b>C</b> also an open
+    Locus of Corruption, <b>D</b> also an open Doryani's Institute (their own value isn't counted here).
+    Open one, type the cheapest listing in chaos, and the profit fills in.
     Prices are poe.ninja's (soul cores from the currency exchange, the gem from its gem list); type a price to override one, clear it to go back.
     Typed prices stay in this browser only.
   </p>
@@ -142,6 +145,8 @@ const CORE_CHANCE = {
   "Soul Core of Instability": [3, 7], "Soul Core of Might": [1, 2], "Soul Core of Finesse": [1, 2], "Soul Core of Intellect": [1, 2],
 };
 const LEVELS = [83, 84];
+// Search links per row: A = Apex only; C / D also need this room open
+const EXTRA_ROOMS = { A: null, C: ["Locus of Corruption", "corruption_room_3"], D: ["Doryani's Institute", "gem_room_3"] };
 const GEM_CHANCE = { 83: 0, 84: 8 };  // Greater Spell Echo (%), only in level 84 temples
 const SUMS = [0, 100, 200, 300, 400, 500, 600, 700, 800, 900];
 const S = window.SOULCORES;
@@ -163,14 +168,16 @@ $("cores").innerHTML = S.cores.map((c, i) => `<tr><td>${c.name}</td>
   </tr>`;
 $("returns").innerHTML = SUMS.map(s => `<tr data-sum="${s}">
   <td>${s === 0 ? "any (0)" : s + "+"}</td><td class="r drop"></td>
-  ${LEVELS.map(lvl => `<td class="r gs ev${lvl}"></td><td><a class="link${lvl}" target="_blank" rel="noopener">open</a></td>
-  <td><input type="number" class="store" id="temple${lvl}_${s}" step="0.5" min="0" value="${store.get(`temple${lvl}_${s}`) ?? ""}"></td>
+  ${LEVELS.map(lvl => `<td class="r gs ev${lvl}"></td><td class="search">${Object.entries(EXTRA_ROOMS).map(([key, room]) =>
+    `<a class="link${lvl}${key}" title="${room ? "Apex + " + room[0] : "Apex only"}" target="_blank" rel="noopener">${key}</a>`).join(" ")}</td>
+  <td><input type="number" class="store" id="templeC${lvl}_${s}" step="10" min="0" value="${store.get(`templeC${lvl}_${s}`) ?? ""}"></td>
   <td class="r profit${lvl}"></td>`).join("")}</tr>`).join("");
 
-function tradeUrl(minSum, level = { min: +$("areaLevel").value || 0 }) {
+function tradeUrl(minSum, level = { min: +$("areaLevel").value || 0 }, extra = null) {
   const weights = [...document.querySelectorAll("#rooms input")]
     .map(i => [i.dataset.id, +i.value || 0]).filter(([, w]) => w > 0);
-  const stats = [{ type: "and", filters: [{ id: "pseudo.pseudo_temple_apex", value: { option: OPEN } }] }];
+  const required = ["apex", ...(extra ? [extra] : [])];
+  const stats = [{ type: "and", filters: required.map(id => ({ id: `pseudo.pseudo_temple_${id}`, value: { option: OPEN } })) }];
   if (minSum > 0) stats.push({ type: "weight", value: { min: minSum },
     filters: weights.map(([id, w]) => ({ id: `pseudo.pseudo_temple_${id}`, value: { weight: w } })) });
   const query = {
@@ -202,13 +209,14 @@ function build() {
     const sum = +tr.dataset.sum, mult = 1 + sum / 100;
     tr.querySelector(".drop").textContent = `×${mult.toFixed(0)}`;
     for (const lvl of LEVELS) {
-      const ev = (base[lvl] * mult + flat[lvl]) / S.divineChaos;
-      tr.querySelector(".ev" + lvl).textContent = ev.toFixed(2);
-      tr.querySelector(".link" + lvl).href = tradeUrl(sum, { min: lvl, max: lvl });
-      const input = $(`temple${lvl}_${sum}`);
+      const ev = base[lvl] * mult + flat[lvl];
+      tr.querySelector(".ev" + lvl).textContent = ev.toFixed(0);
+      for (const [key, room] of Object.entries(EXTRA_ROOMS))
+        tr.querySelector(`.link${lvl}${key}`).href = tradeUrl(sum, { min: lvl, max: lvl }, room?.[1]);
+      const input = $(`templeC${lvl}_${sum}`);
       const profit = input.value === "" ? null : ev - +input.value;
       tr.querySelector(".profit" + lvl).innerHTML = profit == null ? '<span class="dim">–</span>'
-        : `<span class="${profit > 0 ? "pos" : "neg"}">${profit > 0 ? "+" : ""}${profit.toFixed(2)}</span>`;
+        : `<span class="${profit > 0 ? "pos" : "neg"}">${profit > 0 ? "+" : ""}${profit.toFixed(0)}</span>`;
     }
   }
 }
