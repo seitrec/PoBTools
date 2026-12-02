@@ -64,6 +64,7 @@
   <div class="controls">
     <label>League<input type="text" id="league" value="Covens"></label>
     <label>Weighted sum at least<input type="number" id="min" value="300" step="10" min="0"></label>
+    <label>Area level at least<input type="number" id="areaLevel" value="83" step="1" min="0"></label>
     <div class="stat"><b id="maxSum"></b>best possible sum</div>
     <a class="go" id="go" target="_blank" rel="noopener">Open trade search</a>
   </div>
@@ -74,8 +75,9 @@
   </table></div>
 
   <p class="note">
-    The search asks for a Chronicle of Atzoatl with the Apex of Atzoatl open, plus a weighted sum over the rooms
-    above: each room present adds its soul core drop bonus (the weight, editable). Tzamoto's Tier 1 room gives no bonus,
+    The search asks for an instant-buyout Chronicle of Atzoatl at the area level above, with the Apex of Atzoatl open,
+    plus a weighted sum over the rooms above: each room present, open or obstructed, adds its soul core drop bonus
+    (the weight, editable). Tzamoto's Tier 1 room gives no bonus,
     so it's left out. A temple holds one tier of each room, so the best possible sum takes each architect's best tier.
     Room ids come from the trade site's own stat list (via open-source price checkers); "Royal Forge" and
     "Grand Reactor" are the trade site's Omnitect Forge and Omnitect Reactor Plant.
@@ -112,8 +114,9 @@ function build() {
 
   const query = {
     query: {
-      status: { option: "online" },
+      status: { option: "securable" },  // instant buyout
       type: "Chronicle of Atzoatl",
+      filters: { map_filters: { filters: { area_level: { min: +$("areaLevel").value || 0 } } } },
       stats: [
         { type: "and", filters: [{ id: "pseudo.pseudo_temple_apex", value: { option: OPEN } }] },
         { type: "weight", value: { min: +$("min").value || 0 },
