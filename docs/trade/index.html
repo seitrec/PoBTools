@@ -52,10 +52,12 @@
     th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
     thead th { background: var(--panel); color: var(--muted); font-weight: 600; font-size: 12px; }
     tbody tr:last-child td { border-bottom: 0; }
-    td input[type=number] { width: 64px; }
+    td input[type=number] { width: 72px; }
     .dim { color: var(--muted); }
     td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
     .pos { color: #6fbf73; }
+    th.grp { text-align: center; color: var(--text); border-left: 1px solid var(--line); }
+    td.gs { border-left: 1px solid var(--line); }
     .neg { color: #e0605a; }
   </style>
 </head>
@@ -89,19 +91,27 @@
 
   <h2>Expected soul cores per temple</h2>
   <div class="sub" id="coreMeta"></div>
-  <div class="controls" id="cores"></div>
+  <div class="scroll"><table>
+    <thead><tr><th>Soul core</th><th>Price (c)</th><th>Chance, area level 83 (%)</th><th>Chance, area level 84 (%)</th></tr></thead>
+    <tbody id="cores"></tbody>
+  </table></div>
 
   <div class="scroll"><table>
-    <thead><tr><th>Weighted sum</th><th class="r">Drop rate</th><th class="r">Expected (c)</th><th class="r">Expected (div)</th>
-      <th>Trade search</th><th>Cheapest temple (div)</th><th class="r">Profit (div)</th></tr></thead>
+    <thead>
+      <tr><th rowspan="2">Weighted sum</th><th rowspan="2" class="r">Chances</th>
+        <th colspan="4" class="grp">Area level 83</th><th colspan="4" class="grp">Area level 84</th></tr>
+      <tr><th class="r">Expected</th><th>Search</th><th>Cheapest</th><th class="r">Profit</th>
+        <th class="r">Expected</th><th>Search</th><th>Cheapest</th><th class="r">Profit</th></tr>
+    </thead>
     <tbody id="returns"></tbody>
   </table></div>
   <p class="note">
-    Each soul core drops from Atziri at its base chance (editable above); the temple's weighted sum is a % increase,
-    so 100 doubles every chance and 300 makes it ×4. <b>Expected</b> is the chance-weighted value of the soul cores
-    one Atziri kill gives, at exactly that sum (a temple found by the search can have more). Open each row's search,
-    type the cheapest listing in divines, and the profit fills in; typed prices stay in this browser only.
-    Soul core prices are poe.ninja's currency exchange values.
+    Each soul core drops from Atziri at its base chance, which is higher in an area level 84 temple (both editable above);
+    the temple's weighted sum is a % increase, so 100 doubles every chance and 300 makes it ×4. <b>Expected</b> is the
+    value in divines of the soul cores one Atziri kill gives, at exactly that sum (a temple found by the search can have more).
+    Each level's search looks for that area level only. Open it, type the cheapest listing in divines, and the profit fills in.
+    Soul core prices are poe.ninja's currency exchange values; type a price to override one, clear it to go back.
+    Typed prices stay in this browser only.
   </p>
 </main>
 
@@ -126,10 +136,11 @@ $("rooms").innerHTML = ROOMS.map(([architect, tiers]) => `<tr><td class="dim">${
   ? `<td><input type="number" data-id="${r[1]}" value="${r[2]}" step="5" min="0"> ${r[0]}</td>`
   : `<td class="dim">Torment Cells (no bonus)</td>`).join("")}</tr>`).join("");
 
-// Soul cores: base drop chance (%) per Atziri kill, editable
+// Soul cores: base drop chance (%) per Atziri kill in an area level 83 / 84 temple, editable
 const CORE_CHANCE = {
-  "Soul Core of Instability": 3, "Soul Core of Might": 1, "Soul Core of Finesse": 1, "Soul Core of Intellect": 1,
+  "Soul Core of Instability": [3, 7], "Soul Core of Might": [1, 2], "Soul Core of Finesse": [1, 2], "Soul Core of Intellect": [1, 2],
 };
+const LEVELS = [83, 84];
 const SUMS = [0, 100, 200, 300, 400, 500, 600, 700, 800, 900];
 const S = window.SOULCORES;
 const store = {  // typed temple prices, per browser
@@ -139,15 +150,18 @@ const store = {  // typed temple prices, per browser
 
 $("coreMeta").innerHTML = `${S.league} · prices from <a href="https://poe.ninja/poe1/economy/${S.slug}/currency">poe.ninja</a>, ` +
   `${S.fetched} · 1 div = ${S.divineChaos.toFixed(0)}c`;
-$("cores").innerHTML = S.cores.map((c, i) => `<label>${c.name.replace("Soul Core of ", "")} · ${c.chaos.toFixed(0)}c` +
-  `<span class="dim">chance %</span><input type="number" id="chance${i}" value="${CORE_CHANCE[c.name] ?? 0}" step="0.5" min="0"></label>`).join("");
+$("cores").innerHTML = S.cores.map((c, i) => `<tr><td>${c.name}</td>
+  <td><input type="number" class="store" id="price${i}" placeholder="${c.chaos.toFixed(0)}" step="10" min="0"
+    value="${store.get("price" + i) ?? ""}"></td>
+  ${LEVELS.map((lvl, l) => `<td><input type="number" id="chance${lvl}_${i}" value="${CORE_CHANCE[c.name]?.[l] ?? 0}" step="0.5" min="0"></td>`).join("")}
+  </tr>`).join("");
 $("returns").innerHTML = SUMS.map(s => `<tr data-sum="${s}">
-  <td>${s === 0 ? "any (0)" : s + "+"}</td><td class="r drop"></td><td class="r ev"></td><td class="r evd"></td>
-  <td><a class="link" target="_blank" rel="noopener">open</a></td>
-  <td><input type="number" class="price" step="0.5" min="0" value="${store.get("temple" + s) ?? ""}"></td>
-  <td class="r profit"></td></tr>`).join("");
+  <td>${s === 0 ? "any (0)" : s + "+"}</td><td class="r drop"></td>
+  ${LEVELS.map(lvl => `<td class="r gs ev${lvl}"></td><td><a class="link${lvl}" target="_blank" rel="noopener">open</a></td>
+  <td><input type="number" class="store" id="temple${lvl}_${s}" step="0.5" min="0" value="${store.get(`temple${lvl}_${s}`) ?? ""}"></td>
+  <td class="r profit${lvl}"></td>`).join("")}</tr>`).join("");
 
-function tradeUrl(minSum) {
+function tradeUrl(minSum, level = { min: +$("areaLevel").value || 0 }) {
   const weights = [...document.querySelectorAll("#rooms input")]
     .map(i => [i.dataset.id, +i.value || 0]).filter(([, w]) => w > 0);
   const stats = [{ type: "and", filters: [{ id: "pseudo.pseudo_temple_apex", value: { option: OPEN } }] }];
@@ -157,7 +171,7 @@ function tradeUrl(minSum) {
     query: {
       status: { option: "securable" },  // instant buyout
       type: "Chronicle of Atzoatl",
-      filters: { map_filters: { filters: { area_level: { min: +$("areaLevel").value || 0 } } } },
+      filters: { map_filters: { filters: { area_level: level } } },
       stats,
     },
     sort: { price: "asc" },
@@ -172,19 +186,22 @@ function build() {
   $("maxSum").textContent = best;
   $("go").href = tradeUrl(+$("min").value || 0);
 
-  const base = S.cores.reduce((t, c, i) => t + (+$("chance" + i).value || 0) / 100 * c.chaos, 0);
-  const baseChance = S.cores.reduce((t, c, i) => t + (+$("chance" + i).value || 0), 0);
+  for (const input of document.querySelectorAll("input.store")) store.set(input.id, input.value);
+  const price = i => $("price" + i).value === "" ? S.cores[i].chaos : +$("price" + i).value;
+  const chance = (lvl, i) => (+$(`chance${lvl}_${i}`).value || 0) / 100;
+  const base = Object.fromEntries(LEVELS.map(lvl => [lvl, S.cores.reduce((t, c, i) => t + chance(lvl, i) * price(i), 0)]));
   for (const tr of document.querySelectorAll("#returns tr")) {
-    const sum = +tr.dataset.sum, mult = 1 + sum / 100, ev = base * mult;
-    tr.querySelector(".drop").textContent = `×${mult.toFixed(1)} · ${(baseChance * mult).toFixed(0)}%`;
-    tr.querySelector(".ev").textContent = ev.toFixed(0);
-    tr.querySelector(".evd").textContent = (ev / S.divineChaos).toFixed(2);
-    tr.querySelector(".link").href = tradeUrl(sum);
-    const input = tr.querySelector(".price"), price = input.value === "" ? null : +input.value;
-    store.set("temple" + sum, input.value);
-    const profit = price == null ? null : ev / S.divineChaos - price;
-    tr.querySelector(".profit").innerHTML = profit == null ? '<span class="dim">–</span>'
-      : `<span class="${profit > 0 ? "pos" : "neg"}">${profit > 0 ? "+" : ""}${profit.toFixed(2)}</span>`;
+    const sum = +tr.dataset.sum, mult = 1 + sum / 100;
+    tr.querySelector(".drop").textContent = `×${mult.toFixed(0)}`;
+    for (const lvl of LEVELS) {
+      const ev = base[lvl] * mult / S.divineChaos;
+      tr.querySelector(".ev" + lvl).textContent = ev.toFixed(2);
+      tr.querySelector(".link" + lvl).href = tradeUrl(sum, { min: lvl, max: lvl });
+      const input = $(`temple${lvl}_${sum}`);
+      const profit = input.value === "" ? null : ev - +input.value;
+      tr.querySelector(".profit" + lvl).innerHTML = profit == null ? '<span class="dim">–</span>'
+        : `<span class="${profit > 0 ? "pos" : "neg"}">${profit > 0 ? "+" : ""}${profit.toFixed(2)}</span>`;
+    }
   }
 }
 
