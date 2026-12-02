@@ -23,7 +23,7 @@
       font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     button, input { font: inherit; color: inherit; }
-    main { max-width: 900px; margin: 0 auto; padding: 28px 16px 64px; }
+    main { max-width: 1100px; margin: 0 auto; padding: 28px 16px 64px; }
     h1 { margin: 0; color: var(--accent); font-size: 22px; }
     h2 { margin: 32px 0 10px; font-size: 16px; }
     .sub { color: var(--muted); margin: 4px 0 18px; }
@@ -58,7 +58,8 @@
     .pos { color: #6fbf73; }
     th.grp { text-align: center; color: var(--text); border-left: 1px solid var(--line); }
     td.gs { border-left: 1px solid var(--line); }
-    td.search a { font-weight: 600; margin-right: 6px; }
+    td.search a { font-weight: 600; }
+    h3.lvl { margin: 22px 0 0; font-size: 14px; }
     .neg { color: #e0605a; }
   </style>
 </head>
@@ -97,23 +98,18 @@
     <tbody id="cores"></tbody>
   </table></div>
 
-  <div class="scroll"><table>
-    <thead>
-      <tr><th rowspan="2">Weighted sum</th><th rowspan="2" class="r">Chances</th>
-        <th colspan="4" class="grp">Area level 83</th><th colspan="4" class="grp">Area level 84</th></tr>
-      <tr><th class="r">Expected (c)</th><th>Search</th><th>Cheapest (c)</th><th class="r">Profit (c)</th>
-        <th class="r">Expected (c)</th><th>Search</th><th>Cheapest (c)</th><th class="r">Profit (c)</th></tr>
-    </thead>
-    <tbody id="returns"></tbody>
-  </table></div>
+  <div class="controls" style="margin-top:14px" id="alone"></div>
+  <div id="returns"></div>
   <p class="note">
     Each soul core drops from Atziri at its base chance, which is higher in an area level 84 temple (both editable above);
     the temple's weighted sum is a % increase, so 100 doubles every chance and 300 makes it ×4. Greater Spell Echo only
     drops in level 84 temples, at a flat 8% the rooms don't change. <b>Expected</b> is the
     value in chaos of what one Atziri kill gives, at exactly that sum (a temple found by the search can have more).
     Each level's searches look for that area level only: <b>A</b> needs just the open Apex, <b>C</b> also an open
-    Locus of Corruption, <b>D</b> also an open Doryani's Institute (their own value isn't counted here).
-    Open one, type the cheapest listing in chaos, and the profit fills in.
+    Locus of Corruption, <b>D</b> also an open Doryani's Institute. Open one, type the cheapest listing in chaos, and
+    <b>Net</b> fills in: for A it's expected minus price; for C and D it also adds the room's price alone (set above,
+    "find" searches a temple with just that room open), so it's what buying the combined temple saves over buying the
+    room alone, once the drops are counted.
     Prices are poe.ninja's (soul cores from the currency exchange, the gem from its gem list); type a price to override one, clear it to go back.
     Typed prices stay in this browser only.
   </p>
@@ -166,17 +162,29 @@ $("cores").innerHTML = S.cores.map((c, i) => `<tr><td>${c.name}</td>
     value="${store.get("gemPrice") ?? ""}"></td>
   ${LEVELS.map(lvl => `<td><input type="number" id="gemChance${lvl}" value="${GEM_CHANCE[lvl]}" step="0.5" min="0"></td>`).join("")}
   </tr>`;
-$("returns").innerHTML = SUMS.map(s => `<tr data-sum="${s}">
-  <td>${s === 0 ? "any (0)" : s + "+"}</td><td class="r drop"></td>
-  ${LEVELS.map(lvl => `<td class="r gs ev${lvl}"></td><td class="search">${Object.entries(EXTRA_ROOMS).map(([key, room]) =>
-    `<a class="link${lvl}${key}" title="${room ? "Apex + " + room[0] : "Apex only"}" target="_blank" rel="noopener">${key}</a>`).join(" ")}</td>
-  <td><input type="number" class="store" id="templeC${lvl}_${s}" step="10" min="0" value="${store.get(`templeC${lvl}_${s}`) ?? ""}"></td>
-  <td class="r profit${lvl}"></td>`).join("")}</tr>`).join("");
+const KEYS = Object.keys(EXTRA_ROOMS);
+$("alone").innerHTML = KEYS.filter(k => EXTRA_ROOMS[k]).map(k => `<label>${EXTRA_ROOMS[k][0]} alone (c)
+  <input type="number" class="store" id="alone${k}" step="10" min="0" value="${store.get("alone" + k) ?? ""}"></label>
+  <a class="find${k}" target="_blank" rel="noopener" style="align-self:center">find</a>`).join("");
+$("returns").innerHTML = LEVELS.map(lvl => `<h3 class="lvl">Area level ${lvl}</h3>
+  <div class="scroll"><table data-level="${lvl}">
+  <thead>
+    <tr><th rowspan="2">Weighted sum</th><th rowspan="2" class="r">Chances</th><th rowspan="2" class="r">Expected (c)</th>
+      ${KEYS.map(k => `<th colspan="3" class="grp">${k} · ${EXTRA_ROOMS[k] ? "+ " + EXTRA_ROOMS[k][0] : "Apex only"}</th>`).join("")}</tr>
+    <tr>${KEYS.map(() => `<th class="gs">Search</th><th>Price (c)</th><th class="r">Net (c)</th>`).join("")}</tr>
+  </thead>
+  <tbody>${SUMS.map(s => `<tr data-sum="${s}">
+    <td>${s === 0 ? "any (0)" : s + "+"}</td><td class="r drop"></td><td class="r ev"></td>
+    ${KEYS.map(k => `<td class="gs search"><a class="link${k}" target="_blank" rel="noopener">${k}</a></td>
+    <td><input type="number" class="store" id="t${lvl}${k}_${s}" step="10" min="0"
+      value="${store.get(`t${lvl}${k}_${s}`) ?? (k === "A" ? store.get(`templeC${lvl}_${s}`) ?? "" : "")}"></td>
+    <td class="r net${k}"></td>`).join("")}</tr>`).join("")}</tbody>
+  </table></div>`).join("");
 
-function tradeUrl(minSum, level = { min: +$("areaLevel").value || 0 }, extra = null) {
+function tradeUrl(minSum, level = { min: +$("areaLevel").value || 0 }, extra = null, apex = true) {
   const weights = [...document.querySelectorAll("#rooms input")]
     .map(i => [i.dataset.id, +i.value || 0]).filter(([, w]) => w > 0);
-  const required = ["apex", ...(extra ? [extra] : [])];
+  const required = [...(apex ? ["apex"] : []), ...(extra ? [extra] : [])];
   const stats = [{ type: "and", filters: required.map(id => ({ id: `pseudo.pseudo_temple_${id}`, value: { option: OPEN } })) }];
   if (minSum > 0) stats.push({ type: "weight", value: { min: minSum },
     filters: weights.map(([id, w]) => ({ id: `pseudo.pseudo_temple_${id}`, value: { weight: w } })) });
@@ -205,18 +213,19 @@ function build() {
   const base = Object.fromEntries(LEVELS.map(lvl => [lvl, S.cores.reduce((t, c, i) => t + chance(lvl, i) * price(i), 0)]));
   const gemPrice = $("gemPrice").value === "" ? S.gem.chaos : +$("gemPrice").value;
   const flat = Object.fromEntries(LEVELS.map(lvl => [lvl, (+$("gemChance" + lvl).value || 0) / 100 * gemPrice]));
-  for (const tr of document.querySelectorAll("#returns tr")) {
-    const sum = +tr.dataset.sum, mult = 1 + sum / 100;
+  const alone = Object.fromEntries(KEYS.map(k => [k, EXTRA_ROOMS[k] ? +$("alone" + k).value || 0 : 0]));
+  for (const k of KEYS) if (EXTRA_ROOMS[k]) document.querySelector(".find" + k).href = tradeUrl(0, undefined, EXTRA_ROOMS[k][1], false);
+  for (const tr of document.querySelectorAll("#returns tbody tr")) {
+    const lvl = +tr.closest("table").dataset.level, sum = +tr.dataset.sum, mult = 1 + sum / 100;
+    const ev = base[lvl] * mult + flat[lvl];
     tr.querySelector(".drop").textContent = `×${mult.toFixed(0)}`;
-    for (const lvl of LEVELS) {
-      const ev = base[lvl] * mult + flat[lvl];
-      tr.querySelector(".ev" + lvl).textContent = ev.toFixed(0);
-      for (const [key, room] of Object.entries(EXTRA_ROOMS))
-        tr.querySelector(`.link${lvl}${key}`).href = tradeUrl(sum, { min: lvl, max: lvl }, room?.[1]);
-      const input = $(`templeC${lvl}_${sum}`);
-      const profit = input.value === "" ? null : ev - +input.value;
-      tr.querySelector(".profit" + lvl).innerHTML = profit == null ? '<span class="dim">–</span>'
-        : `<span class="${profit > 0 ? "pos" : "neg"}">${profit > 0 ? "+" : ""}${profit.toFixed(0)}</span>`;
+    tr.querySelector(".ev").textContent = ev.toFixed(0);
+    for (const k of KEYS) {
+      tr.querySelector(".link" + k).href = tradeUrl(sum, { min: lvl, max: lvl }, EXTRA_ROOMS[k]?.[1]);
+      const input = $(`t${lvl}${k}_${sum}`);
+      const net = input.value === "" ? null : ev + alone[k] - +input.value;
+      tr.querySelector(".net" + k).innerHTML = net == null ? '<span class="dim">–</span>'
+        : `<span class="${net > 0 ? "pos" : "neg"}">${net > 0 ? "+" : ""}${net.toFixed(0)}</span>`;
     }
   }
 }
