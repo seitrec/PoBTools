@@ -59,6 +59,7 @@
     th.grp { text-align: center; color: var(--text); border-left: 1px solid var(--line); }
     td.gs { border-left: 1px solid var(--line); }
     td.search a { font-weight: 600; }
+    .blue { color: #6aa9e9; }
     h3.lvl { margin: 22px 0 0; font-size: 14px; }
     .neg { color: #e0605a; }
   </style>
@@ -107,9 +108,9 @@
     value in chaos of what one Atziri kill gives, at exactly that sum (a temple found by the search can have more).
     Each level's searches look for that area level only: <b>A</b> needs just the open Apex, <b>C</b> also an open
     Locus of Corruption, <b>D</b> also an open Doryani's Institute. Open one, type the cheapest listing in chaos, and
-    <b>Net</b> fills in: for A it's expected minus price; for C and D it also adds the room's price alone (set above,
-    "find" searches a temple with just that room open), so it's what buying the combined temple saves over buying the
-    room alone, once the drops are counted.
+    <b>Net</b> fills in: in green or red, expected minus price. For C and D, the <span class="blue">blue</span> number
+    also adds the room's price alone (set above; "find" searches a temple with just that room open): it's what this
+    temple saves over buying the room alone, drops counted. When green is positive, the room comes free.
     Prices are poe.ninja's (soul cores from the currency exchange, the gem from its gem list); type a price to override one, clear it to go back.
     Typed prices stay in this browser only.
   </p>
@@ -223,9 +224,13 @@ function build() {
     for (const k of KEYS) {
       tr.querySelector(".link" + k).href = tradeUrl(sum, { min: lvl, max: lvl }, EXTRA_ROOMS[k]?.[1]);
       const input = $(`t${lvl}${k}_${sum}`);
-      const net = input.value === "" ? null : ev + alone[k] - +input.value;
+      const signed = x => `${x > 0 ? "+" : ""}${x.toFixed(0)}`;
+      const net = input.value === "" ? null : ev - +input.value;
+      // blue: what this temple saves over buying the room alone, drops counted
+      const vsAlone = net != null && alone[k] ? net + alone[k] : null;
       tr.querySelector(".net" + k).innerHTML = net == null ? '<span class="dim">–</span>'
-        : `<span class="${net > 0 ? "pos" : "neg"}">${net > 0 ? "+" : ""}${net.toFixed(0)}</span>`;
+        : `<span class="${net > 0 ? "pos" : "neg"}">${signed(net)}</span>` +
+          (vsAlone == null ? "" : ` <span class="blue" title="vs buying ${EXTRA_ROOMS[k][0]} alone">${signed(vsAlone)}</span>`);
     }
   }
 }
