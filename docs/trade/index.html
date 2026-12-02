@@ -58,6 +58,11 @@
     .pos { color: #6fbf73; }
     th.grp { text-align: center; color: var(--text); border-left: 1px solid var(--line); }
     td.gs { border-left: 1px solid var(--line); }
+    /* temple tables: 15 columns, kept compact so they fit without scrolling */
+    #returns table { font-size: 12px; }
+    #returns th, #returns td { padding: 4px 6px; }
+    #returns thead th { font-size: 11px; }
+    #returns td input[type=number] { width: 58px; padding: 3px 5px; }
     td.search a { font-weight: 600; }
     .blue { color: #6aa9e9; }
     h3.lvl { margin: 22px 0 0; font-size: 14px; }
@@ -165,16 +170,15 @@ $("cores").innerHTML = S.cores.map((c, i) => `<tr><td>${c.name}</td>
   ${LEVELS.map(lvl => `<td><input type="number" id="gemChance${lvl}" value="${GEM_CHANCE[lvl]}" step="0.5" min="0"></td>`).join("")}
   </tr>`;
 const KEYS = Object.keys(LAYOUTS);
-const layoutName = k => LAYOUTS[k].length ? "+ " + LAYOUTS[k].map(r => EXTRA_ROOMS[r][0]).join(" + ") : "Apex only";
 $("alone").innerHTML = Object.keys(EXTRA_ROOMS).map(k => `<label>${EXTRA_ROOMS[k][0]} alone (c)
   <input type="number" class="store" id="alone${k}" step="10" min="0" value="${store.get("alone" + k) ?? ""}"></label>
   <a class="find${k}" target="_blank" rel="noopener" style="align-self:center">find</a>`).join("");
-$("returns").innerHTML = LEVELS.map(lvl => `<h3 class="lvl">Area level ${lvl}</h3>
+$("returns").innerHTML = LEVELS.map(lvl => `<h3 class="lvl">Area level ${lvl} <span class="dim" style="font-weight:400">· prices in chaos</span></h3>
   <div class="scroll"><table data-level="${lvl}">
   <thead>
-    <tr><th rowspan="2">Weighted sum</th><th rowspan="2" class="r">Chances</th><th rowspan="2" class="r">Expected (c)</th>
-      ${KEYS.map(k => `<th colspan="3" class="grp">${k === "B" ? "Both · + Locus + Doryani's" : `${k} · ${layoutName(k)}`}</th>`).join("")}</tr>
-    <tr>${KEYS.map(() => `<th class="gs">Search</th><th>Price (c)</th><th class="r">Net (c)</th>`).join("")}</tr>
+    <tr><th rowspan="2">Sum</th><th rowspan="2" class="r">Drops</th><th rowspan="2" class="r">Expected</th>
+      ${KEYS.map(k => `<th colspan="3" class="grp">${{ A: "A · Apex only", C: "C · + Locus", D: "D · + Doryani's", B: "Both · + Locus + Doryani's" }[k]}</th>`).join("")}</tr>
+    <tr>${KEYS.map(() => `<th class="gs"></th><th>Price</th><th class="r">Net</th>`).join("")}</tr>
   </thead>
   <tbody>${SUMS.map(s => `<tr data-sum="${s}">
     <td>${s === 0 ? "any (0)" : s + "+"}</td><td class="r drop"></td><td class="r ev"></td>
