@@ -1,7 +1,7 @@
 window.SOULCORES = {
  "league": "Covens",
  "slug": "covens",
- "fetched": "2026-12-02 14:23 UTC",
+ "fetched": "2026-12-02 14:34 UTC",
  "source": "poe.ninja",
  "divineChaos": 169.4,
  "cores": [
@@ -25,5 +25,10 @@ window.SOULCORES = {
    "chaos": 2618,
    "volume": 188499
   }
- ]
+ ],
+ "gem": {
+  "name": "Greater Spell Echo Support",
+  "chaos": 15585,
+  "listings": 42
+ }
 };
