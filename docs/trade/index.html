@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trade Links</title>
+  <style>
+    :root {
+      --bg: #0f0f12;
+      --panel: #17171c;
+      --panel-2: #1e1e25;
+      --line: #2b2b34;
+      --text: #d8d4cc;
+      --muted: #8a867f;
+      --accent: #c8a45a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    button, input { font: inherit; color: inherit; }
+    main { max-width: 900px; margin: 0 auto; padding: 28px 16px 64px; }
+    h1 { margin: 0; color: var(--accent); font-size: 22px; }
+    h2 { margin: 32px 0 10px; font-size: 16px; }
+    .sub { color: var(--muted); margin: 4px 0 18px; }
+    p.note { color: var(--muted); font-size: 13px; }
+    a { color: var(--accent); }
+
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: end;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px;
+    }
+    .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    input[type=number], input[type=text] {
+      background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 5px 8px;
+    }
+    .controls input[type=number] { width: 90px; }
+    .controls input[type=text] { width: 140px; }
+    .go {
+      display: inline-block; background: var(--accent); color: #17171c; font-weight: 600; text-decoration: none;
+      border-radius: 6px; padding: 7px 16px;
+    }
+    .stat { font-size: 12px; color: var(--muted); }
+    .stat b { display: block; font-size: 18px; color: var(--text); font-weight: 600; }
+
+    .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 14px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    thead th { background: var(--panel); color: var(--muted); font-weight: 600; font-size: 12px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    td input[type=number] { width: 64px; }
+    .dim { color: var(--muted); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Trade links</h1>
+  <div class="sub">Builds a search on the official trade site; open the link while logged in. Nothing here talks to the trade API.</div>
+
+  <h2>Chronicle of Atzoatl: soul core rooms</h2>
+  <div class="controls">
+    <label>League<input type="text" id="league" value="Covens"></label>
+    <label>Weighted sum at least<input type="number" id="min" value="300" step="10" min="0"></label>
+    <div class="stat"><b id="maxSum"></b>best possible sum</div>
+    <a class="go" id="go" target="_blank" rel="noopener">Open trade search</a>
+  </div>
+
+  <div class="scroll"><table>
+    <thead><tr><th>Architect</th><th>Tier 1</th><th>Tier 2</th><th>Tier 3</th></tr></thead>
+    <tbody id="rooms"></tbody>
+  </table></div>
+
+  <p class="note">
+    The search asks for a Chronicle of Atzoatl with the Apex of Atzoatl open, plus a weighted sum over the rooms
+    above: each room present adds its soul core drop bonus (the weight, editable). Tzamoto's Tier 1 room gives no bonus,
+    so it's left out. A temple holds one tier of each room, so the best possible sum takes each architect's best tier.
+    Room ids come from the trade site's own stat list (via open-source price checkers); "Royal Forge" and
+    "Grand Reactor" are the trade site's Omnitect Forge and Omnitect Reactor Plant.
+  </p>
+</main>
+
+<script>
+// [architect, [room, trade id suffix, drop bonus %] per tier]; null = room with no bonus
+const ROOMS = [
+  ["Matatl, Fortifications", [["Trap Workshop", "trap_room_1", 40], ["Temple Defense Workshop", "trap_room_2", 60], ["Defense Research Lab", "trap_room_3", 80]]],
+  ["Atmohua, Iron", [["Armourer's Workshop", "armour_room_1", 40], ["Armoury", "armour_room_2", 60], ["Chamber of Iron", "armour_room_3", 80]]],
+  ["Ticaba, Arena", [["Sparring Room", "weapon_room_1", 40], ["Arena of Valour", "weapon_room_2", 60], ["Hall of Champions", "weapon_room_3", 80]]],
+  ["Puhuarte, Forge", [["Flame Workshop", "boss_fire_1", 40], ["Royal Forge", "boss_fire_2", 60], ["Crucible of Flame", "boss_fire_3", 80]]],
+  ["Xopec, Power", [["Lightning Workshop", "boss_lightning_1", 40], ["Grand Reactor", "boss_lightning_2", 60], ["Conduit of Lightning", "boss_lightning_3", 80]]],
+  ["Citaqualotl, Swarm", [["Hatchery", "boss_minions_1", 50], ["Automaton Lab", "boss_minions_2", 75], ["Hybridisation Chamber", "boss_minions_3", 100]]],
+  ["Jiquani, Industry", [["Workshop", "workshop_1", 50], ["Engineering Department", "workshop_2", 75], ["Factory", "workshop_3", 100]]],
+  ["Quipolatl, Nexus", [["Shrine of Empowerment", "empowering_room_1", 50], ["Sanctum of Unity", "empowering_room_2", 75], ["Temple Nexus", "empowering_room_3", 100]]],
+  ["Paquate, Corruption", [["Corruption Chamber", "corruption_room_1", 50], ["Catalyst of Corruption", "corruption_room_2", 75], ["Locus of Corruption", "corruption_room_3", 100]]],
+  ["Tzamoto, Torments", [null, ["Torture Cages", "torment_2", 100], ["Sadist's Den", "torment_3", 125]]],
+];
+const OPEN = 1;  // trade site option for "Has Room": 1 = Open, 2 = Obstructed
+const $ = id => document.getElementById(id);
+
+$("rooms").innerHTML = ROOMS.map(([architect, tiers]) => `<tr><td class="dim">${architect}</td>${tiers.map(r => r
+  ? `<td><input type="number" data-id="${r[1]}" value="${r[2]}" step="5" min="0"> ${r[0]}</td>`
+  : `<td class="dim">Torment Cells (no bonus)</td>`).join("")}</tr>`).join("");
+
+function build() {
+  const inputs = [...document.querySelectorAll("#rooms input")];
+  const weights = inputs.map(i => [i.dataset.id, +i.value || 0]).filter(([, w]) => w > 0);
+  const best = [...document.querySelectorAll("#rooms tr")]
+    .reduce((s, tr) => s + Math.max(0, ...[...tr.querySelectorAll("input")].map(i => +i.value || 0)), 0);
+  $("maxSum").textContent = best;
+
+  const query = {
+    query: {
+      status: { option: "online" },
+      type: "Chronicle of Atzoatl",
+      stats: [
+        { type: "and", filters: [{ id: "pseudo.pseudo_temple_apex", value: { option: OPEN } }] },
+        { type: "weight", value: { min: +$("min").value || 0 },
+          filters: weights.map(([id, w]) => ({ id: `pseudo.pseudo_temple_${id}`, value: { weight: w } })) },
+      ],
+    },
+    sort: { price: "asc" },
+  };
+  const league = encodeURIComponent($("league").value.trim() || "Standard");
+  $("go").href = `https://www.pathofexile.com/trade/search/${league}?q=${encodeURIComponent(JSON.stringify(query))}`;
+}
+
+document.addEventListener("input", build);
+build();
+</script>
+</body>
+</html>
