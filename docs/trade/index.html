@@ -22,7 +22,7 @@
       color: var(--text);
       font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    button, input { font: inherit; color: inherit; }
+    button, input, select { font: inherit; color: inherit; }
     main { max-width: 1100px; margin: 0 auto; padding: 28px 16px 64px; }
     h1 { margin: 0; color: var(--accent); font-size: 22px; }
     h2 { margin: 32px 0 10px; font-size: 16px; }
@@ -35,7 +35,7 @@
       background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px;
     }
     .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
-    input[type=number], input[type=text] {
+    input[type=number], input[type=text], select {
       background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 5px 8px;
     }
     .controls input[type=number] { width: 90px; }
@@ -105,11 +105,23 @@
     <tbody id="cores"></tbody>
   </table></div>
 
+  <div class="controls" style="margin-top:14px">
+    <label>Room bonus
+      <select id="model">
+        <option value="roll">Weighted roll (one soul core at most)</option>
+        <option value="simple">Simple × on every chance</option>
+      </select></label>
+    <div class="stat" id="modelNote"></div>
+  </div>
   <div class="controls" style="margin-top:14px" id="alone"></div>
   <div id="returns"></div>
   <p class="note">
     Each soul core drops from Atziri at its base chance, which is higher in an area level 84 temple (both editable above);
-    the temple's weighted sum is a % increase, so 100 doubles every chance and 300 makes it ×4. Greater Spell Echo only
+    the temple's weighted sum is a % increase. With <b>Simple ×</b>, 100 doubles every chance and 300 makes it ×4.
+    With <b>Weighted roll</b> (the default), at most one soul core drops: the bonus raises the soul cores' weight in one
+    roll against "nothing", so with a total base chance P and multiplier m the chances only grow by
+    m / (1 + (m − 1) × P), less and less as m grows (the <b>Drops</b> column shows that factor). The game's actual
+    mechanism isn't confirmed. Greater Spell Echo only
     drops in level 84 temples, at a flat 8% the rooms don't change. <b>Expected</b> is the
     value in chaos of what one Atziri kill gives, at exactly that sum (a temple found by the search can have more).
     Each level's searches look for that area level only: <b>A</b> needs just the open Apex, <b>C</b> also an open
@@ -190,6 +202,8 @@ $("returns").innerHTML = LEVELS.map(lvl => `<h3 class="lvl">Area level ${lvl} <s
     <td class="r net${k}"></td>`).join("")}</tr>`).join("")}</tbody>
   </table></div>`).join("");
 
+$("model").value = store.get("model") === "simple" ? "simple" : "roll";
+
 function tradeUrl(minSum, level = { min: +$("areaLevel").value || 0 }, extra = [], apex = true) {
   const weights = [...document.querySelectorAll("#rooms input")]
     .map(i => [i.dataset.id, +i.value || 0]).filter(([, w]) => w > 0);
@@ -219,6 +233,12 @@ function build() {
   for (const input of document.querySelectorAll("input.store")) store.set(input.id, input.value);
   const price = i => $("price" + i).value === "" ? S.cores[i].chaos : +$("price" + i).value;
   const chance = (lvl, i) => (+$(`chance${lvl}_${i}`).value || 0) / 100;
+  const model = $("model").value;
+  store.set("model", model);
+  const totalChance = Object.fromEntries(LEVELS.map(lvl => [lvl, S.cores.reduce((t, c, i) => t + chance(lvl, i), 0)]));
+  // how much the soul cores' chances grow at multiplier m
+  const factor = (lvl, m) => model === "simple" ? m : m / (1 + (m - 1) * totalChance[lvl]);
+  $("modelNote").innerHTML = LEVELS.map(lvl => `level ${lvl}: ×4 becomes <b style="display:inline;font-size:14px">×${factor(lvl, 4).toFixed(2)}</b>`).join(" · ");
   const base = Object.fromEntries(LEVELS.map(lvl => [lvl, S.cores.reduce((t, c, i) => t + chance(lvl, i) * price(i), 0)]));
   const gemPrice = $("gemPrice").value === "" ? S.gem.chaos : +$("gemPrice").value;
   const flat = Object.fromEntries(LEVELS.map(lvl => [lvl, (+$("gemChance" + lvl).value || 0) / 100 * gemPrice]));
@@ -229,9 +249,9 @@ function build() {
   for (const r in EXTRA_ROOMS) document.querySelector(".find" + r).href = tradeUrl(0, undefined, [EXTRA_ROOMS[r][1]], false);
   let top = null;  // [best blue value, Net cells holding it]
   for (const tr of document.querySelectorAll("#returns tbody tr")) {
-    const lvl = +tr.closest("table").dataset.level, sum = +tr.dataset.sum, mult = 1 + sum / 100;
+    const lvl = +tr.closest("table").dataset.level, sum = +tr.dataset.sum, mult = factor(lvl, 1 + sum / 100);
     const ev = base[lvl] * mult + flat[lvl];
-    tr.querySelector(".drop").textContent = `×${mult.toFixed(0)}`;
+    tr.querySelector(".drop").textContent = `×${mult.toFixed(mult % 1 ? 2 : 0)}`;
     tr.querySelector(".ev").textContent = ev.toFixed(0);
     for (const k of KEYS) {
       tr.querySelector(".link" + k).href = tradeUrl(sum, { min: lvl, max: lvl }, LAYOUTS[k].map(r => EXTRA_ROOMS[r][1]));
