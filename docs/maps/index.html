@@ -94,6 +94,20 @@
     <a href="https://poedb.tw/us/Maps_top_tier">poedb</a> so they only hit their own line. Tier and Originator
     influence aren't in the regex: roll those maps on purpose. Rows stay in this browser only.
   </p>
+
+  <h2>Prefix combos</h2>
+  <div class="sub">Several Originator prefixes that boost the same loot. Same base search as above.</div>
+  <div class="scroll"><table>
+    <thead><tr><th>Combo</th><th>Prefixes (bonus each)</th><th class="gs">Trade</th><th>Price (c)</th>
+      <th class="gs">Stash regex</th><th></th></tr></thead>
+    <tbody id="combos"></tbody>
+  </table></div>
+  <p class="note">
+    "At least 3 of 5" can't be one regex block, but it can be several: if 3 of the 5 prefixes are on the map, any 3
+    of the 5 include at least one of them. So the regex has one block per group of 3 (10 blocks), and all must match.
+    "3 of 4" works the same with groups of 2, and "2 of 2" is just both. Fragments come from each prefix's own line
+    and were checked against every Originator map mod on <a href="https://poedb.tw/us/Maps_uber_tier">poedb</a>.
+  </p>
 </main>
 
 <script>
@@ -147,29 +161,64 @@ function regexFor(row) {
   return blocks.join(" ");
 }
 
-function tradeUrl(row) {
-  const set = MORE.filter(([key]) => filled(row, key));
-  const and = [{ id: ORIGINATOR }, { id: IMPLICITS, value: { max: 1 } },
-    ...set.filter(m => !m[3].startsWith("map_")).map(([key, , , id]) => ({ id, value: { min: +row[key] } }))];
-  const mapFilters = { map_tier: { min: 16, max: 16 },
-    ...Object.fromEntries(set.filter(m => m[3].startsWith("map_")).map(([key, , , id]) => [id, { min: +row[key] }])) };
-  const stats = [{ type: "and", filters: and }];
-  const picked = SUFFIXES.filter((_, i) => row.suf[i]);
-  if (picked.length) stats.push({ type: "count", value: { min: 1 }, filters: picked.map(s => ({ id: s[3] })) });
+// Trade search for an instant-buyout tier 16 Originator map with at most 1 implicit, plus these extras
+function searchUrl(and = [], more = [], mapFilters = {}) {
   const query = {
     query: {
       status: { option: "securable" },  // instant buyout
       filters: {
         type_filters: { filters: { category: { option: "map" } } },
-        map_filters: { filters: mapFilters },
+        map_filters: { filters: { map_tier: { min: 16, max: 16 }, ...mapFilters } },
       },
-      stats,
+      stats: [{ type: "and", filters: [{ id: ORIGINATOR }, { id: IMPLICITS, value: { max: 1 } }, ...and] }, ...more],
     },
     sort: { price: "asc" },
   };
   const league = encodeURIComponent($("league").value.trim() || "Standard");
   return `https://www.pathofexile.com/trade/search/${league}?q=${encodeURIComponent(JSON.stringify(query))}`;
 }
+
+function tradeUrl(row) {
+  const set = MORE.filter(([key]) => filled(row, key));
+  const and = set.filter(m => !m[3].startsWith("map_")).map(([key, , , id]) => ({ id, value: { min: +row[key] } }));
+  const mapFilters = Object.fromEntries(set.filter(m => m[3].startsWith("map_")).map(([key, , , id]) => [id, { min: +row[key] }]));
+  const picked = SUFFIXES.filter((_, i) => row.suf[i]);
+  const more = picked.length ? [{ type: "count", value: { min: 1 }, filters: picked.map(s => ({ id: s[3] })) }] : [];
+  return searchUrl(and, more, mapFilters);
+}
+
+// Originator prefixes that add the same "more" loot: [name, bonus %, stash regex fragment, trade stat id]
+const COMBOS = [
+  { label: "More Currency", need: 3, prefixes: [
+    ["Stalwart", 47, "block", "explicit.stat_881836292"],
+    ["Punishing", 47, "thorn", "explicit.stat_3278889477"],
+    ["Fecund", 47, "r life", "explicit.stat_95249895"],
+    ["Ultimate", 47, "sawb", "explicit.stat_3052102815"],
+    ["Diluted", 47, "flasks", "explicit.stat_1207482628"],
+  ] },
+  { label: "More Threads", need: 2, prefixes: [
+    ["Volatile", 53, "volat", "explicit.stat_1706239920"],
+    ["Afflicting", 60, "ignite,", "explicit.stat_2919181457"],
+  ] },
+  { label: "More Maps", need: 3, prefixes: [
+    ["Buffered", 35, "life as", "explicit.stat_2887760183"],
+    ["Oppressive", 35, "suppr", "explicit.stat_2138205941"],
+    ["Grasping", 40, "grasp", "explicit.stat_1751584857"],
+    ["Protected", 35, "reduct", "explicit.stat_839186746"],
+  ] },
+];
+
+function groups(list, size, start = 0) {  // every group of `size` items, in order
+  if (size === 0) return [[]];
+  const out = [];
+  for (let i = start; i <= list.length - size; i++)
+    for (const rest of groups(list, size - 1, i + 1)) out.push([list[i], ...rest]);
+  return out;
+}
+
+// At least `need` of the prefixes: every group of (count - need + 1) holds one of them, so one block per group
+const comboRegex = c => groups(c.prefixes.map(p => p[2]), c.prefixes.length - c.need + 1)
+  .map(g => `"${g.join("|")}"`).join(" ");
 
 const blank = () => ({ ...Object.fromEntries(MORE.map(([key]) => [key, ""])), suf: SUFFIXES.map(() => false), price: "" });
 const ROWS_KEY = "mapRows.v2";  // v2: sentinel suffixes removed, rarity and pack size added
@@ -228,6 +277,39 @@ $("rows").addEventListener("click", async e => {
 $("addRow").addEventListener("click", () => { rows.push(blank()); render(); });
 $("league").addEventListener("input", update);
 render();
+
+const comboPrices = store.get("comboPrices") || {};
+$("combos").innerHTML = COMBOS.map((c, n) => `<tr data-n="${n}">
+  <td><b>${c.need} of ${c.prefixes.length}</b> · ${c.label}</td>
+  <td class="dim" style="white-space:normal">${c.prefixes.map(p => `${p[0]} ${p[1]}%`).join(", ")}</td>
+  <td class="gs"><a class="trade" target="_blank" rel="noopener">search</a></td>
+  <td><input type="number" min="0" step="5" value="${comboPrices[n] ?? ""}"></td>
+  <td class="gs regex"><code></code></td>
+  <td><button type="button" class="copy">Copy</button></td>
+</tr>`).join("");
+function updateCombos() {
+  for (const tr of document.querySelectorAll("#combos tr")) {
+    const c = COMBOS[+tr.dataset.n], regex = comboRegex(c);
+    tr.querySelector(".trade").href = searchUrl([], [{ type: "count", value: { min: c.need },
+      filters: c.prefixes.map(p => ({ id: p[3] })) }]);
+    const code = tr.querySelector("code");
+    code.textContent = regex;
+    code.title = `${regex.length} characters`;
+    code.classList.toggle("warn", regex.length > MAX_REGEX);
+  }
+}
+$("combos").addEventListener("input", e => {
+  comboPrices[e.target.closest("tr").dataset.n] = e.target.value;
+  store.set("comboPrices", comboPrices);
+});
+$("combos").addEventListener("click", async e => {
+  if (!e.target.classList.contains("copy")) return;
+  try { await navigator.clipboard.writeText(comboRegex(COMBOS[+e.target.closest("tr").dataset.n])); } catch { return; }
+  e.target.textContent = "Copied"; e.target.classList.add("done");
+  setTimeout(() => { e.target.textContent = "Copy"; e.target.classList.remove("done"); }, 1500);
+});
+$("league").addEventListener("input", updateCombos);
+updateCombos();
 </script>
 </body>
 </html>
