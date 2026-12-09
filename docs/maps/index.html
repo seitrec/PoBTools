@@ -105,8 +105,10 @@
   <p class="note">
     "At least 3 of 5" can't be one regex block, but it can be several: if 3 of the 5 prefixes are on the map, any 3
     of the 5 include at least one of them. So the regex has one block per group of 3 (10 blocks), and all must match.
-    "3 of 4" works the same with groups of 2, and "2 of 2" is just both. Fragments come from each prefix's own line
-    and were checked against every Originator map mod on <a href="https://poedb.tw/us/Maps_uber_tier">poedb</a>.
+    "3 of 4" works the same with groups of 2, and "2 of 2" is just both. Regular tier 16 maps have weaker look-alikes
+    of several of these prefixes (same name, no "more" loot), so fragments and trade minimums key on the Originator
+    values; they were checked against every regular and Originator map mod on
+    <a href="https://poedb.tw/us/Maps_uber_tier">poedb</a>, at every value they can roll.
   </p>
 </main>
 
@@ -187,24 +189,26 @@ function tradeUrl(row) {
   return searchUrl(and, more, mapFilters);
 }
 
-// Originator prefixes that add the same "more" loot: [name, bonus %, stash regex fragment, trade stat id]
+// Originator prefixes that add the same "more" loot: [name, bonus %, stash regex fragment, trade stat id, minimum].
+// Regular tier 16 maps have weaker look-alikes with no "more" loot (Punishing 800 thorns, Fecund 40-49%, ...):
+// the fragments and minimums only match the Originator values.
 const COMBOS = [
   { label: "More Currency", need: 3, prefixes: [
-    ["Stalwart", 47, "block", "explicit.stat_881836292"],
-    ["Punishing", 47, "thorn", "explicit.stat_3278889477"],
-    ["Fecund", 47, "r life", "explicit.stat_95249895"],
+    ["Stalwart", 47, "k att", "explicit.stat_881836292"],
+    ["Punishing", 47, "2500", "explicit.stat_3278889477", 1500],
+    ["Fecund", 47, "(9.|100)% mo", "explicit.stat_95249895", 90],
     ["Ultimate", 47, "sawb", "explicit.stat_3052102815"],
     ["Diluted", 47, "flasks", "explicit.stat_1207482628"],
   ] },
   { label: "More Threads", need: 2, prefixes: [
     ["Volatile", 53, "volat", "explicit.stat_1706239920"],
-    ["Afflicting", 60, "ignite,", "explicit.stat_2919181457"],
+    ["Afflicting", 60, "can ign", "explicit.stat_2919181457"],
   ] },
   { label: "More Maps", need: 3, prefixes: [
-    ["Buffered", 35, "life as", "explicit.stat_2887760183"],
-    ["Oppressive", 35, "suppr", "explicit.stat_2138205941"],
+    ["Buffered", 35, "[78].% of m", "explicit.stat_2887760183", 70],
+    ["Oppressive", 35, "00% chance to su", "explicit.stat_2138205941", 100],
     ["Grasping", 40, "grasp", "explicit.stat_1751584857"],
-    ["Protected", 35, "reduct", "explicit.stat_839186746"],
+    ["Protected", 35, "35% monster c", "explicit.stat_839186746", 50],
   ] },
 ];
 
@@ -291,7 +295,7 @@ function updateCombos() {
   for (const tr of document.querySelectorAll("#combos tr")) {
     const c = COMBOS[+tr.dataset.n], regex = comboRegex(c);
     tr.querySelector(".trade").href = searchUrl([], [{ type: "count", value: { min: c.need },
-      filters: c.prefixes.map(p => ({ id: p[3] })) }]);
+      filters: c.prefixes.map(p => p[4] ? { id: p[3], value: { min: p[4] } } : { id: p[3] }) }]);
     const code = tr.querySelector("code");
     code.textContent = regex;
     code.title = `${regex.length} characters`;
