@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Map Rolling</title>
+  <style>
+    :root {
+      --bg: #0f0f12;
+      --panel: #17171c;
+      --panel-2: #1e1e25;
+      --line: #2b2b34;
+      --text: #d8d4cc;
+      --muted: #8a867f;
+      --accent: #c8a45a;
+      --good: #6fbf73;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    button, input { font: inherit; color: inherit; }
+    main { max-width: 1100px; margin: 0 auto; padding: 28px 16px 64px; }
+    h1 { margin: 0; color: var(--accent); font-size: 22px; }
+    h2 { margin: 32px 0 10px; font-size: 16px; }
+    .sub { color: var(--muted); margin: 4px 0 18px; }
+    p.note { color: var(--muted); font-size: 13px; }
+    a { color: var(--accent); }
+
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: end;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px;
+    }
+    .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    input[type=number], input[type=text] {
+      background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 3px 5px;
+    }
+    .controls input[type=text] { width: 140px; padding: 5px 8px; }
+    button {
+      background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 4px 10px; cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.done { color: var(--good); border-color: var(--good); }
+
+    .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 4px 6px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    thead th { background: var(--panel); color: var(--muted); font-weight: 600; font-size: 11px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    td input[type=number] { width: 52px; }
+    th.c, td.c { text-align: center; }
+    th.grp { text-align: center; color: var(--text); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+    td.gs, th.gs { border-left: 1px solid var(--line); }
+    td.regex { white-space: normal; min-width: 260px; }
+    td.regex code { font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+    .dim { color: var(--muted); }
+    .warn { color: #e0605a; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Map rolling</h1>
+  <div class="sub">Price tier 16 Originator maps on the trade site, then get the stash regex that finds the same rolls.</div>
+
+  <div class="controls">
+    <label>League<input type="text" id="league" value="Covens"></label>
+    <button type="button" id="addRow">Add a row</button>
+  </div>
+
+  <div class="scroll"><table>
+    <thead>
+      <tr><th rowspan="2" class="c">#</th>
+        <th colspan="3" class="grp">At least (%)</th>
+        <th colspan="9" class="grp">Any of these rare suffixes</th>
+        <th rowspan="2" class="gs">Trade</th><th rowspan="2">Price (c)</th><th rowspan="2" class="gs">Stash regex</th><th rowspan="2"></th></tr>
+      <tr><th class="gs">Currency</th><th>Threads</th><th>Maps</th><th class="gs c" id="suffixHeads"></th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+
+  <p class="note">
+    Each row is one roll to price. The trade link always asks for an instant-buyout tier 16 map influenced by the
+    Originator's Memories with at most 1 implicit modifier, plus the row's minimums for More Currency, More Threads and
+    More Maps, and at least one of the ticked rare-only suffixes (leave a field empty to skip it). Open it, type the
+    cheapest price, and compare rows.
+  </p>
+  <p class="note">
+    The regex finds the same rolls in your stash: each filled field is its own quoted block, and blocks separated by a
+    space must all match, while the ticked suffixes go in one block as alternatives (A|B). Numbers match the minimum and
+    anything above it, up to 999%. Fragments were checked against every top-tier map mod on
+    <a href="https://poedb.tw/us/Maps_top_tier">poedb</a> so they only hit their own line. Tier and Originator
+    influence aren't in the regex: roll those maps on purpose. Rows stay in this browser only.
+  </p>
+</main>
+
+<script>
+// [short label, mod text, stash regex fragment, trade stat id]; rare-only map suffixes from poedb's top tier map mods
+const SUFFIXES = [
+  ["Mir", "Area contains a Mirage", "a mirage", "explicit.stat_2436559047"],
+  ["Bei", "Area contains an Evocator of Beidat", "of beidat", "explicit.stat_260515856"],
+  ["Gho", "Area contains an Evocator of Ghorr", "of ghorr", "explicit.stat_1290924623"],
+  ["KT", "Area contains an Evocator of K'Tash", "of k'tash", "explicit.stat_2896557935"],
+  ["Pan", "Area contains a buried Pandemonium Sentinel", "pandemonium s", "explicit.stat_70969043"],
+  ["Apx", "Area contains a buried Apex Sentinel", "apex s", "explicit.stat_2788592463"],
+  ["Stk", "Area contains a buried Stalker Sentinel", "stalker s", "explicit.stat_2712450522"],
+  ["Del", "Area contains a Mirror of Delirium", "mirror of d", "explicit.stat_2398157267"],
+  ["Wild", "Area contains the Viridian Wildwood", "wildwood", "explicit.stat_1975119765"],
+];
+// [field, stash text anchor before the number, trade pseudo stat]; threads kept the old scarab id on the trade site
+const MORE = [
+  ["cur", "ncy: \\+", "pseudo.pseudo_map_more_currency_drops"],
+  ["thr", "ads: \\+", "pseudo.pseudo_map_more_scarab_drops"],
+  ["map", "aps: \\+", "pseudo.pseudo_map_more_map_drops"],
+];
+const ORIGINATOR = "implicit.stat_2696470877";  // Area is Influenced by the Originator's Memories
+const IMPLICITS = "pseudo.pseudo_number_of_implicit_mods";
+const MAX_REGEX = 250;
+const $ = id => document.getElementById(id);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+// Digit pattern for every whole number from n up to 999 ("." is a digit there: the text has % right after)
+function atLeast(n) {
+  n = Math.max(0, Math.min(999, Math.floor(n)));
+  const s = String(n), alts = [];
+  const digits = lo => lo === 9 ? "9" : `[${lo}-9]`;
+  for (let i = 0; i < s.length; i++) {
+    const dots = ".".repeat(s.length - 1 - i);
+    if (/^0*$/.test(s.slice(i + 1))) { alts.push(s.slice(0, i) + digits(+s[i]) + dots); break; }  // 50 -> [5-9].
+    if (+s[i] < 9) alts.push(s.slice(0, i) + digits(+s[i] + 1) + dots);
+  }
+  for (let len = s.length + 1; len <= 3; len++) alts.push(".".repeat(len));
+  return alts.length > 1 ? `(${alts.join("|")})` : alts[0];
+}
+
+function regexFor(row) {
+  const blocks = MORE.filter(([key]) => row[key] !== "" && row[key] != null)
+    .map(([key, anchor]) => `"${anchor}${atLeast(+row[key])}%"`);
+  const picked = SUFFIXES.filter((_, i) => row.suf[i]).map(s => s[2]);
+  if (picked.length) blocks.push(`"${picked.join("|")}"`);
+  return blocks.join(" ");
+}
+
+function tradeUrl(row) {
+  const and = [{ id: ORIGINATOR }, { id: IMPLICITS, value: { max: 1 } },
+    ...MORE.filter(([key]) => row[key] !== "" && row[key] != null).map(([key, , id]) => ({ id, value: { min: +row[key] } }))];
+  const stats = [{ type: "and", filters: and }];
+  const picked = SUFFIXES.filter((_, i) => row.suf[i]);
+  if (picked.length) stats.push({ type: "count", value: { min: 1 }, filters: picked.map(s => ({ id: s[3] })) });
+  const query = {
+    query: {
+      status: { option: "securable" },  // instant buyout
+      filters: {
+        type_filters: { filters: { category: { option: "map" } } },
+        map_filters: { filters: { map_tier: { min: 16, max: 16 } } },
+      },
+      stats,
+    },
+    sort: { price: "asc" },
+  };
+  const league = encodeURIComponent($("league").value.trim() || "Standard");
+  return `https://www.pathofexile.com/trade/search/${league}?q=${encodeURIComponent(JSON.stringify(query))}`;
+}
+
+const blank = () => ({ cur: "", thr: "", map: "", suf: SUFFIXES.map(() => false), price: "" });
+let rows = store.get("mapRows") || [
+  { ...blank(), cur: 50 },
+  { ...blank(), thr: 50 },
+  { ...blank(), map: 50 },
+  { ...blank(), suf: SUFFIXES.map(() => true) },
+];
+
+$("suffixHeads").outerHTML = SUFFIXES.map((s, i) =>
+  `<th class="c${i ? "" : " gs"}" title="${s[1]}">${s[0]}</th>`).join("");
+
+function render() {
+  $("rows").innerHTML = rows.map((r, n) => `<tr data-n="${n}">
+    <td class="c dim">${n + 1}</td>
+    ${MORE.map(([key], i) => `<td${i ? "" : ' class="gs"'}><input type="number" data-k="${key}" min="0" max="999" step="5" value="${r[key]}"></td>`).join("")}
+    ${SUFFIXES.map((s, i) => `<td class="c${i ? "" : " gs"}"><input type="checkbox" data-s="${i}" title="${s[1]}"${r.suf[i] ? " checked" : ""}></td>`).join("")}
+    <td class="gs"><a class="trade" target="_blank" rel="noopener">search</a></td>
+    <td><input type="number" data-k="price" min="0" step="5" value="${r.price}"></td>
+    <td class="gs regex"><code></code></td>
+    <td><button type="button" class="copy">Copy</button> <button type="button" class="del" title="Remove row">×</button></td>
+  </tr>`).join("");
+  update();
+}
+
+function update() {
+  store.set("mapRows", rows);
+  for (const tr of document.querySelectorAll("#rows tr")) {
+    const row = rows[+tr.dataset.n], regex = regexFor(row);
+    tr.querySelector(".trade").href = tradeUrl(row);
+    const code = tr.querySelector("code");
+    code.textContent = regex || "–";
+    code.classList.toggle("dim", !regex);
+    code.classList.toggle("warn", regex.length > MAX_REGEX);
+    code.title = `${regex.length} characters`;
+  }
+}
+
+$("rows").addEventListener("input", e => {
+  const row = rows[+e.target.closest("tr").dataset.n];
+  if (e.target.dataset.s != null) row.suf[+e.target.dataset.s] = e.target.checked;
+  else row[e.target.dataset.k] = e.target.value === "" ? "" : +e.target.value;
+  update();
+});
+$("rows").addEventListener("click", async e => {
+  const n = +e.target.closest("tr")?.dataset.n;
+  if (e.target.classList.contains("del")) { rows.splice(n, 1); render(); }
+  if (e.target.classList.contains("copy")) {
+    try { await navigator.clipboard.writeText(regexFor(rows[n])); } catch { return; }
+    e.target.textContent = "Copied"; e.target.classList.add("done");
+    setTimeout(() => { e.target.textContent = "Copy"; e.target.classList.remove("done"); }, 1500);
+  }
+});
+$("addRow").addEventListener("click", () => { rows.push(blank()); render(); });
+$("league").addEventListener("input", update);
+render();
+</script>
+</body>
+</html>
