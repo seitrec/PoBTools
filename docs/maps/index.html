@@ -73,18 +73,18 @@
   <div class="scroll"><table>
     <thead>
       <tr><th rowspan="2" class="c">#</th>
-        <th colspan="3" class="grp">At least (%)</th>
-        <th colspan="9" class="grp">Any of these rare suffixes</th>
+        <th colspan="5" class="grp">At least (%)</th>
+        <th colspan="6" class="grp">Any of these rare suffixes</th>
         <th rowspan="2" class="gs">Trade</th><th rowspan="2">Price (c)</th><th rowspan="2" class="gs">Stash regex</th><th rowspan="2"></th></tr>
-      <tr><th class="gs">Currency</th><th>Threads</th><th>Maps</th><th class="gs c" id="suffixHeads"></th></tr>
+      <tr><th id="moreHeads"></th><th class="gs c" id="suffixHeads"></th></tr>
     </thead>
     <tbody id="rows"></tbody>
   </table></div>
 
   <p class="note">
     Each row is one roll to price. The trade link always asks for an instant-buyout tier 16 map influenced by the
-    Originator's Memories with at most 1 implicit modifier, plus the row's minimums for More Currency, More Threads and
-    More Maps, and at least one of the ticked rare-only suffixes (leave a field empty to skip it). Open it, type the
+    Originator's Memories with at most 1 implicit modifier, plus the row's minimums for More Currency, More Threads,
+    More Maps, Item Rarity and Monster Pack Size, and at least one of the ticked rare-only suffixes (leave a field empty to skip it). Open it, type the
     cheapest price, and compare rows.
   </p>
   <p class="note">
@@ -103,18 +103,19 @@ const SUFFIXES = [
   ["Bei", "Area contains an Evocator of Beidat", "of beidat", "explicit.stat_260515856"],
   ["Gho", "Area contains an Evocator of Ghorr", "of ghorr", "explicit.stat_1290924623"],
   ["KT", "Area contains an Evocator of K'Tash", "of k'tash", "explicit.stat_2896557935"],
-  ["Pan", "Area contains a buried Pandemonium Sentinel", "pandemonium s", "explicit.stat_70969043"],
-  ["Apx", "Area contains a buried Apex Sentinel", "apex s", "explicit.stat_2788592463"],
-  ["Stk", "Area contains a buried Stalker Sentinel", "stalker s", "explicit.stat_2712450522"],
   ["Del", "Area contains a Mirror of Delirium", "mirror of d", "explicit.stat_2398157267"],
   ["Wild", "Area contains the Viridian Wildwood", "wildwood", "explicit.stat_1975119765"],
 ];
-// [field, stash text anchor before the number, trade pseudo stat]; threads kept the old scarab id on the trade site
+// [field, header, stash text anchor before the number, trade filter]; a "map_" filter sits in the trade site's
+// map filters, the rest are pseudo stats (threads kept the old scarab id on the trade site)
 const MORE = [
-  ["cur", "ncy: \\+", "pseudo.pseudo_map_more_currency_drops"],
-  ["thr", "ads: \\+", "pseudo.pseudo_map_more_scarab_drops"],
-  ["map", "aps: \\+", "pseudo.pseudo_map_more_map_drops"],
+  ["cur", "Currency", "ncy: \\+", "pseudo.pseudo_map_more_currency_drops"],
+  ["thr", "Threads", "ads: \\+", "pseudo.pseudo_map_more_scarab_drops"],
+  ["map", "Maps", "aps: \\+", "pseudo.pseudo_map_more_map_drops"],
+  ["iir", "Rarity", "rity: \\+", "map_iir"],          // Item Rarity
+  ["pack", "Pack size", "ze: \\+", "map_packsize"],  // Monster Pack Size
 ];
+const filled = (row, key) => row[key] !== "" && row[key] != null;
 const ORIGINATOR = "implicit.stat_2696470877";  // Area is Influenced by the Originator's Memories
 const IMPLICITS = "pseudo.pseudo_number_of_implicit_mods";
 const MAX_REGEX = 250;
@@ -139,16 +140,19 @@ function atLeast(n) {
 }
 
 function regexFor(row) {
-  const blocks = MORE.filter(([key]) => row[key] !== "" && row[key] != null)
-    .map(([key, anchor]) => `"${anchor}${atLeast(+row[key])}%"`);
+  const blocks = MORE.filter(([key]) => filled(row, key))
+    .map(([key, , anchor]) => `"${anchor}${atLeast(+row[key])}%"`);
   const picked = SUFFIXES.filter((_, i) => row.suf[i]).map(s => s[2]);
   if (picked.length) blocks.push(`"${picked.join("|")}"`);
   return blocks.join(" ");
 }
 
 function tradeUrl(row) {
+  const set = MORE.filter(([key]) => filled(row, key));
   const and = [{ id: ORIGINATOR }, { id: IMPLICITS, value: { max: 1 } },
-    ...MORE.filter(([key]) => row[key] !== "" && row[key] != null).map(([key, , id]) => ({ id, value: { min: +row[key] } }))];
+    ...set.filter(m => !m[3].startsWith("map_")).map(([key, , , id]) => ({ id, value: { min: +row[key] } }))];
+  const mapFilters = { map_tier: { min: 16, max: 16 },
+    ...Object.fromEntries(set.filter(m => m[3].startsWith("map_")).map(([key, , , id]) => [id, { min: +row[key] }])) };
   const stats = [{ type: "and", filters: and }];
   const picked = SUFFIXES.filter((_, i) => row.suf[i]);
   if (picked.length) stats.push({ type: "count", value: { min: 1 }, filters: picked.map(s => ({ id: s[3] })) });
@@ -157,7 +161,7 @@ function tradeUrl(row) {
       status: { option: "securable" },  // instant buyout
       filters: {
         type_filters: { filters: { category: { option: "map" } } },
-        map_filters: { filters: { map_tier: { min: 16, max: 16 } } },
+        map_filters: { filters: mapFilters },
       },
       stats,
     },
@@ -167,21 +171,23 @@ function tradeUrl(row) {
   return `https://www.pathofexile.com/trade/search/${league}?q=${encodeURIComponent(JSON.stringify(query))}`;
 }
 
-const blank = () => ({ cur: "", thr: "", map: "", suf: SUFFIXES.map(() => false), price: "" });
-let rows = store.get("mapRows") || [
+const blank = () => ({ ...Object.fromEntries(MORE.map(([key]) => [key, ""])), suf: SUFFIXES.map(() => false), price: "" });
+const ROWS_KEY = "mapRows.v2";  // v2: sentinel suffixes removed, rarity and pack size added
+let rows = store.get(ROWS_KEY) || [
   { ...blank(), cur: 50 },
   { ...blank(), thr: 50 },
   { ...blank(), map: 50 },
   { ...blank(), suf: SUFFIXES.map(() => true) },
 ];
 
+$("moreHeads").outerHTML = MORE.map(([, label], i) => `<th${i ? "" : ' class="gs"'}>${label}</th>`).join("");
 $("suffixHeads").outerHTML = SUFFIXES.map((s, i) =>
   `<th class="c${i ? "" : " gs"}" title="${s[1]}">${s[0]}</th>`).join("");
 
 function render() {
   $("rows").innerHTML = rows.map((r, n) => `<tr data-n="${n}">
     <td class="c dim">${n + 1}</td>
-    ${MORE.map(([key], i) => `<td${i ? "" : ' class="gs"'}><input type="number" data-k="${key}" min="0" max="999" step="5" value="${r[key]}"></td>`).join("")}
+    ${MORE.map(([key], i) => `<td${i ? "" : ' class="gs"'}><input type="number" data-k="${key}" min="0" max="999" step="5" value="${r[key] ?? ""}"></td>`).join("")}
     ${SUFFIXES.map((s, i) => `<td class="c${i ? "" : " gs"}"><input type="checkbox" data-s="${i}" title="${s[1]}"${r.suf[i] ? " checked" : ""}></td>`).join("")}
     <td class="gs"><a class="trade" target="_blank" rel="noopener">search</a></td>
     <td><input type="number" data-k="price" min="0" step="5" value="${r.price}"></td>
@@ -192,7 +198,7 @@ function render() {
 }
 
 function update() {
-  store.set("mapRows", rows);
+  store.set(ROWS_KEY, rows);
   for (const tr of document.querySelectorAll("#rows tr")) {
     const row = rows[+tr.dataset.n], regex = regexFor(row);
     tr.querySelector(".trade").href = tradeUrl(row);
